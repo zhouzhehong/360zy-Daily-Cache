@@ -1,4 +1,5 @@
 name: R2 Initial Index Bootstrap
+# R2 initial bootstrap workflow; dispatch is gated by the commit marker.
 
 on:
   push:
