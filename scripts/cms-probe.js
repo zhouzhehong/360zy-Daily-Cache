@@ -120,10 +120,18 @@ async function probeHomepagePagination() {
     const html = await response.text();
     if (!response.ok) throw new Error(`Homepage HTTP ${response.status} for ${path}`);
     const ids = [];
-    const re = /href=["'](?:https?:\\/\\/(?:www\\.)?360zy\\.com)?\\/voddetail\\/(\\d+)\\.html["'][^>]*>([\\s\\S]*?)<\\/a>/gi;
-    for (const match of html.matchAll(re)) {
-      const name = match[2].replace(/<[^>]+>/g, ' ').replace(/&nbsp;|&#160;/g, ' ').replace(/\\s+/g, ' ').trim();
-      ids.push({id:match[1], name:name.slice(0,100)});
+    const marker = '/voddetail/';
+    let cursor = 0;
+    while (true) {
+      const found = html.indexOf(marker, cursor);
+      if (found < 0) break;
+      const digitStart = found + marker.length;
+      let digitEnd = digitStart;
+      while (digitEnd < html.length && html.charCodeAt(digitEnd) >= 48 && html.charCodeAt(digitEnd) <= 57) digitEnd++;
+      if (digitEnd > digitStart && html.slice(digitEnd, digitEnd + 5) === '.html') {
+        ids.push({id:html.slice(digitStart, digitEnd)});
+      }
+      cursor = Math.max(digitEnd, found + marker.length);
     }
     return {status:response.status,bytes:Buffer.byteLength(html),ids};
   }
