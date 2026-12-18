@@ -1,6 +1,14 @@
 name: Full and Incremental Sync
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'fetch.js'
+      - 'fetch.test.js'
+      - 'scripts/sync-r2-index.js'
+      - 'scripts/sync-r2-index.test.js'
+      - '.github/workflows/update.yml'
   schedule:
     - cron: '7,37 * * * *'
     - cron: '17 18 * * 0'
