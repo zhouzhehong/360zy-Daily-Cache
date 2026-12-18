@@ -26,6 +26,6 @@ jobs:
         env:
           R2_ACCOUNT_ID: '899ec306697199e864bf8448f6ca517b'
           R2_BUCKET: '360zy'
-          R2_ACCESS_KEY_ID: \${{ secrets.R2_ACCESS_KEY_ID }}
-          R2_SECRET_ACCESS_KEY: \${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
         run: node scripts/title-detail-probe.js
