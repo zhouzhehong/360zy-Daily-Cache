@@ -33,7 +33,7 @@ async function request(params) {
   try {
     data = JSON.parse(text);
   } catch {
-    throw new Error(`Non-JSON response for ac=${params.ac || ''}; content-type=${response.headers.get('content-type')}; prefix=${text.slice(0, 160).replace(/\\s+/g, ' ')}`);
+    throw new Error('Non-JSON response: ' + text.slice(0, 160).replaceAll('\\n', ' ').replaceAll('\\r', ' '));
   }
 
   return data;
@@ -50,7 +50,7 @@ function countEpisodes(raw) {
         sourceIndex,
         episodeIndex,
         title: splitAt >= 0 ? value.slice(0, splitAt).trim() : `播放${episodeIndex + 1}`,
-        hasHttpUrl: splitAt >= 0 && /^https?:\\/\\//i.test(value.slice(splitAt + 1).trim())
+        hasHttpUrl: splitAt >= 0 && (value.slice(splitAt + 1).trim().startsWith('http://') || value.slice(splitAt + 1).trim().startsWith('https://'))
       };
     }).filter(Boolean);
     return { sourceIndex, count: entries.length, entries };
