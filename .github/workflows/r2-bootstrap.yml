@@ -1,0 +1,56 @@
+name: R2 Initial Index Bootstrap
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  bootstrap:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[r2-bootstrap]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run tests
+        run: node --test fetch.test.js scripts/sync-r2-index.test.js
+
+      - name: R2 credential and CMS smoke test (5 records)
+        env:
+          R2_ACCOUNT_ID: '899ec306697199e864bf8448f6ca517b'
+          R2_BUCKET: '360zy'
+          R2_ACCESS_KEY_ID: \${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: \${{ secrets.R2_SECRET_ACCESS_KEY }}
+          CMS_API_BASE: 'https://360zyzz.com/api.php/provide/vod/'
+          R2_LIMIT: '5'
+        run: |
+          printf '[]' > r2_pending_ids.json
+          node scripts/sync-r2-index.js
+
+      - name: Populate the complete episode detail index
+        env:
+          R2_ACCOUNT_ID: '899ec306697199e864bf8448f6ca517b'
+          R2_BUCKET: '360zy'
+          R2_ACCESS_KEY_ID: \${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: \${{ secrets.R2_SECRET_ACCESS_KEY }}
+          CMS_API_BASE: 'https://360zyzz.com/api.php/provide/vod/'
+          R2_FULL: 'true'
+        run: node scripts/sync-r2-index.js
