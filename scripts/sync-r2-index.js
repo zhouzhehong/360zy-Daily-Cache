@@ -231,7 +231,7 @@ async function getObject(key, options = {}) {
     throw new Error('Missing R2_ACCOUNT_ID or R2 S3 credentials');
   }
   const endpoint = options.endpoint || ('https://' + accountId + '.r2.cloudflarestorage.com');
-  const url = new URL(endpoint.replace(/\\/+$/, '') + '/' + bucket + '/' + awsEncodePath(key));
+  const url = new URL(endpoint.replace(/\/+$/, '') + '/' + bucket + '/' + awsEncodePath(key));
   const headers = signS3Request('GET', url.toString(), Buffer.alloc(0), {accessKeyId, secretAccessKey});
   const response = await fetchImpl(url, {method: 'GET', headers});
   if (!response.ok) {
