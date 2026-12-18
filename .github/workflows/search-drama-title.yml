@@ -1,0 +1,21 @@
+name: Search 360zy drama title
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/search-drama-title.js'
+      - '.github/workflows/search-drama-title.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  search:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Search drama category for 零一
+        run: node scripts/search-drama-title.js
