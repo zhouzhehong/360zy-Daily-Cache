@@ -1,0 +1,21 @@
+name: Twenty Twelve Chinese alias CMS check
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/twenty-twelve-alias-cms.js'
+      - '.github/workflows/twenty-twelve-alias-cms.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  lookup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Search 360 CMS with Chinese aliases
+        run: node scripts/twenty-twelve-alias-cms.js
