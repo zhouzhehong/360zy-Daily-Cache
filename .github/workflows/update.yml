@@ -45,7 +45,7 @@ jobs:
         run: npm ci
 
       - name: Run tests
-        run: node --test fetch.test.js
+        run: node --test fetch.test.js scripts/sync-r2-index.test.js
 
       - name: Record schedule timing
         if: github.event_name == 'schedule'
