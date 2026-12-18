@@ -11,6 +11,11 @@ on:
         required: false
         type: boolean
         default: false
+      r2_limit:
+        description: 'Limit R2 detail uploads for a smoke test (0 means all changed records)'
+        required: false
+        type: number
+        default: 0
 
 concurrency:
   group: 360zy-data-sync-main
@@ -85,6 +90,16 @@ jobs:
           }
           console.log('Generated data validation passed');
           NODE
+
+      - name: Sync detailed episode index to Cloudflare R2
+        env:
+          R2_ACCOUNT_ID: '899ec306697199e864bf8448f6ca517b'
+          R2_BUCKET: '360zy'
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          CMS_API_BASE: 'https://360zyzz.com/api.php/provide/vod/'
+          R2_LIMIT: ${{ inputs.r2_limit || 0 }}
+        run: node scripts/sync-r2-index.js
 
       - name: Commit generated data
         shell: bash
