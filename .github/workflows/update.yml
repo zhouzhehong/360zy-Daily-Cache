@@ -2,8 +2,8 @@ name: Full and Incremental Sync
 
 on:
   schedule:
-    - cron: '*/30 * * * *'
-    - cron: '0 18 * * 0'
+    - cron: '7,37 * * * *'
+    - cron: '17 18 * * 0'
   workflow_dispatch:
     inputs:
       force_full:
@@ -42,10 +42,17 @@ jobs:
       - name: Run tests
         run: node --test fetch.test.js
 
+      - name: Record schedule timing
+        if: github.event_name == 'schedule'
+        shell: bash
+        run: |
+          echo "Scheduled cron: ${GITHUB_EVENT_SCHEDULE:-unknown}"
+          echo "Actual start UTC: $(date -u +'%Y-%m-%dT%H:%M:%SZ')"
+
       - name: Determine sync mode
         shell: bash
         run: |
-          if [[ "${GITHUB_EVENT_NAME}" == "schedule" && "${{ github.event.schedule }}" == "0 18 * * 0" ]]; then
+          if [[ "${GITHUB_EVENT_NAME}" == "schedule" && "${{ github.event.schedule }}" == "17 18 * * 0" ]]; then
             echo "FULL_SYNC=true" >> "$GITHUB_ENV"
           elif [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" && "${{ inputs.force_full }}" == "true" ]]; then
             echo "FULL_SYNC=true" >> "$GITHUB_ENV"
