@@ -1,0 +1,28 @@
+name: 360zy CMS Live Probe
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/cms-probe.js'
+      - '.github/workflows/cms-probe.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Probe official 360zy CMS
+        run: node scripts/cms-probe.js
