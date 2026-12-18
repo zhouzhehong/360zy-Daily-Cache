@@ -44,9 +44,11 @@ jobs:
 
       - name: Record schedule timing
         if: github.event_name == 'schedule'
+        env:
+          SCHEDULED_CRON: ${{ github.event.schedule }}
         shell: bash
         run: |
-          echo "Scheduled cron: ${GITHUB_EVENT_SCHEDULE:-unknown}"
+          echo "Scheduled cron: ${SCHEDULED_CRON:-unknown}"
           echo "Actual start UTC: $(date -u +'%Y-%m-%dT%H:%M:%SZ')"
 
       - name: Determine sync mode
