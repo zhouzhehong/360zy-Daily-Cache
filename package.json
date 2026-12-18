@@ -1,5 +1,8 @@
 {
   "dependencies": {
     "pinyin-pro": "^3.29.5"
+  },
+  "scripts": {
+    "test": "node --test fetch.test.js scripts/sync-r2-index.test.js"
   }
 }
