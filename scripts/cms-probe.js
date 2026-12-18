@@ -1,0 +1,211 @@
+const API = 'https://360zy.com/api.php/provide/vod/';
+
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+async function request(params) {
+  const url = new URL(API);
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined && value !== null) url.searchParams.set(key, String(value));
+  }
+
+  const response = await fetch(url, {
+    headers: {
+      'User-Agent': 'Mozilla/5.0 (compatible; 360zy-CMS-Probe/1.0)',
+      'Referer': 'https://360zy.com/',
+      'Accept': 'application/json,text/plain,*/*'
+    },
+    signal: AbortSignal.timeout(20000)
+  });
+
+  const text = await response.text();
+  if (!response.ok) {
+    throw new Error(`HTTP ${response.status} for ${url.pathname}?ac=${params.ac || ''}`);
+  }
+
+  let data;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    throw new Error(`Non-JSON response for ac=${params.ac || ''}; content-type=${response.headers.get('content-type')}; prefix=${text.slice(0, 160).replace(/\\s+/g, ' ')}`);
+  }
+
+  return { data, url: url.toString() };
+}
+
+function countEpisodes(raw) {
+  if (typeof raw !== 'string' || !raw.trim()) return [];
+  return raw.split('$$$').map((group, sourceIndex) => {
+    const entries = group.split('#').map((item, episodeIndex) => {
+      const value = item.trim();
+      if (!value) return null;
+      const splitAt = value.indexOf('$');
+      return {
+        sourceIndex,
+        episodeIndex,
+        title: splitAt >= 0 ? value.slice(0, splitAt).trim() : `播放${episodeIndex + 1}`,
+        hasUrl: splitAt >= 0 && /^https?:\\/\\//i.test(value.slice(splitAt + 1).trim())
+      };
+    }).filter(Boolean);
+    return { sourceIndex, count: entries.length, entries };
+  });
+}
+
+function summarizeDetail(detail) {
+  const from = typeof detail.vod_play_from === 'string' ? detail.vod_play_from : '';
+  const playUrl = typeof detail.vod_play_url === 'string' ? detail.vod_play_url : '';
+  const groups = countEpisodes(playUrl);
+  const scrubbed = playUrl
+    .split('$$$')
+    .map(group => group.split('#').slice(0, 4).map(entry => {
+      const splitAt = entry.indexOf('$');
+      if (splitAt < 0) return entry.slice(0, 80);
+      return entry.slice(0, splitAt) + '$[PLAY_URL_REDACTED]';
+    }).join('#'))
+    .join(' $$$ ')
+    .slice(0, 700);
+
+  return {
+    id: String(detail.vod_id ?? ''),
+    name: String(detail.vod_name ?? ''),
+    type_id: detail.type_id ?? null,
+    type_name: detail.type_name ?? null,
+    keys: Object.keys(detail).filter(key => /^vod_(?:play|time|name|id|remarks|type)/.test(key)).sort(),
+    play_from_type: typeof detail.vod_play_from,
+    play_from: from.slice(0, 300),
+    play_url_type: typeof detail.vod_play_url,
+    play_url_chars: playUrl.length,
+    source_group_count: groups.length,
+    source_groups: groups.map(group => ({
+      sourceIndex: group.sourceIndex,
+      episode_count: group.count,
+      titles: group.entries.slice(0, 8).map(item => item.title),
+      valid_http_url_fields: group.entries.filter(item => item.hasUrl).length
+    })),
+    play_url_sample_redacted: scrubbed
+  };
+}
+
+async function main() {
+  console.log('360zy public CMS probe');
+  console.log('Started:', new Date().toISOString());
+
+  const categoriesResult = await request({ ac: 'list' });
+  const classes = categoriesResult.data.class;
+  if (!Array.isArray(classes)) {
+    throw new Error('ac=list response did not contain class[]');
+  }
+
+  const serialCategories = classes
+    .filter(item => item && item.type_id != null && item.type_name)
+    .filter(item => /连续剧|电视剧|国产剧|香港剧|韩国剧|欧美剧|日本剧|海外剧|泰国剧|台湾剧|动漫|动画|短剧/i.test(String(item.type_name)))
+    .slice(0, 8);
+
+  console.log('Category total:', classes.length);
+  console.log('Selected serial categories:', serialCategories.map(item => ({
+    id: String(item.type_id), name: String(item.type_name)
+  })));
+
+  if (!serialCategories.length) {
+    throw new Error('No serial/drama categories found in ac=list response');
+  }
+
+  let detailProbes = 0;
+  let pageTwoProbes = 0;
+
+  for (const category of serialCategories) {
+    await sleep(500);
+    const firstResult = await request({
+      ac: 'videolist',
+      t: category.type_id,
+      pg: 1,
+      pagesize: 100
+    });
+    const first = firstResult.data;
+    if (!Array.isArray(first.list)) {
+      console.log('LIST_INVALID', { category: category.type_name, keys: Object.keys(first || {}) });
+      continue;
+    }
+
+    const total = Number(first.total);
+    const pagecount = Number(first.pagecount);
+    console.log('PAGE_1', {
+      category_id: String(category.type_id),
+      category_name: String(category.type_name),
+      total,
+      pagecount,
+      list_count: first.list.length,
+      sample: first.list.slice(0, 3).map(item => ({
+        id: String(item.vod_id ?? ''),
+        name: String(item.vod_name ?? '')
+      }))
+    });
+
+    if (Number.isFinite(pagecount) && pagecount >= 2) {
+      await sleep(500);
+      const secondResult = await request({
+        ac: 'videolist',
+        t: category.type_id,
+        pg: 2,
+        pagesize: 100
+      });
+      const second = secondResult.data;
+      if (!Array.isArray(second.list)) {
+        console.log('PAGE_2_INVALID', {
+          category_name: category.type_name,
+          keys: Object.keys(second || {})
+        });
+      } else {
+        pageTwoProbes++;
+        const firstIds = new Set(first.list.map(item => String(item.vod_id ?? '')));
+        const secondIds = second.list.map(item => String(item.vod_id ?? ''));
+        console.log('PAGE_2', {
+          category_id: String(category.type_id),
+          category_name: String(category.type_name),
+          total: Number(second.total),
+          pagecount: Number(second.pagecount),
+          list_count: second.list.length,
+          overlap_with_page_1: secondIds.filter(id => firstIds.has(id)).length,
+          sample: second.list.slice(0, 3).map(item => ({
+            id: String(item.vod_id ?? ''),
+            name: String(item.vod_name ?? '')
+          }))
+        });
+      }
+    }
+
+    const candidate = first.list.find(item => item && item.vod_id != null);
+    if (candidate && detailProbes < 4) {
+      await sleep(500);
+      const detailResult = await request({
+        ac: 'detail',
+        ids: candidate.vod_id,
+        at: 'json'
+      });
+      const details = detailResult.data.list;
+      if (!Array.isArray(details)) {
+        console.log('DETAIL_INVALID', {
+          category_name: category.type_name,
+          id: String(candidate.vod_id),
+          keys: Object.keys(detailResult.data || {})
+        });
+      } else {
+        const detail = details.find(item => String(item.vod_id) === String(candidate.vod_id));
+        console.log('DETAIL', detail
+          ? summarizeDetail(detail)
+          : { requested_id: String(candidate.vod_id), returned_ids: details.map(item => String(item.vod_id)) });
+      }
+      detailProbes++;
+    }
+  }
+
+  console.log('Probe summary:', {
+    detail_probes: detailProbes,
+    page_two_probes: pageTwoProbes,
+    completed_at: new Date().toISOString()
+  });
+}
+
+main().catch(error => {
+  console.error('CMS probe failed:', error && error.stack || error);
+  process.exitCode = 1;
+});
