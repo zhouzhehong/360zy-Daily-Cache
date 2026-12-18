@@ -216,6 +216,27 @@ async function putObject(key, body, options = {}) {
   throw lastError || new Error('R2 upload failed: ' + key);
 }
 
+async function getObject(key, options = {}) {
+  const accountId = options.accountId || process.env.R2_ACCOUNT_ID;
+  const bucket = options.bucket || process.env.R2_BUCKET || DEFAULT_BUCKET;
+  const accessKeyId = options.accessKeyId || process.env.R2_ACCESS_KEY_ID;
+  const secretAccessKey = options.secretAccessKey || process.env.R2_SECRET_ACCESS_KEY;
+  const fetchImpl = options.fetchImpl || global.fetch;
+  if (!accountId || !accessKeyId || !secretAccessKey) {
+    throw new Error('Missing R2_ACCOUNT_ID or R2 S3 credentials');
+  }
+  const endpoint = options.endpoint || ('https://' + accountId + '.r2.cloudflarestorage.com');
+  const url = new URL(endpoint.replace(/\\/+$/, '') + '/' + bucket + '/' + awsEncodePath(key));
+  const headers = signS3Request('GET', url.toString(), Buffer.alloc(0), {accessKeyId, secretAccessKey});
+  const response = await fetchImpl(url, {method: 'GET', headers});
+  if (!response.ok) {
+    const detail = await response.text().catch(() => '');
+    throw new Error('R2 GET ' + key + ' failed: HTTP ' + response.status +
+      (detail ? ' (' + detail.slice(0, 240) + ')' : ''));
+  }
+  return Buffer.from(await response.arrayBuffer());
+}
+
 async function uploadRecords(records, options = {}) {
   const syncedAt = options.syncedAt || new Date().toISOString();
   return mapLimit(records, options.concurrency || R2_CONCURRENCY, record => {
@@ -255,6 +276,7 @@ async function run(options = {}) {
   };
 
   const batches = chunk(ids, PAGE_BATCH_SIZE);
+  const recordsForVerification = new Set();
   for (let offset = 0; offset < batches.length; offset += CMS_CONCURRENCY) {
     const current = batches.slice(offset, offset + CMS_CONCURRENCY);
     const results = await Promise.all(current.map(batch => fetchDetailBatch(batch, options)));
@@ -270,6 +292,7 @@ async function run(options = {}) {
     ).length;
 
     await uploadRecords(records, {...options, syncedAt});
+    for (const record of records) recordsForVerification.add(String(record.vod_id));
     stats.writtenRecords += records.length;
     stats.batches += current.length;
 
@@ -284,6 +307,18 @@ async function run(options = {}) {
   }
 
   await putObject('meta/last-sync.json', JSON.stringify(stats, null, 2), options);
+
+  // Read one object back immediately to verify both S3 write and read permissions.
+  const verificationId = ids.find(id => recordsForVerification.has(id));
+  if (verificationId) {
+    const stored = await getObject('media/' + verificationId + '.json', options);
+    const parsed = JSON.parse(stored.toString('utf8'));
+    if (String(parsed?.media?.vod_id || '') !== verificationId) {
+      throw new Error('R2 read-back verification failed for media/' + verificationId + '.json');
+    }
+    stats.readBackVerified = true;
+    stats.readBackId = verificationId;
+  }
   console.log(JSON.stringify(stats, null, 2));
   if (stats.writtenRecords === 0 && stats.requestedIds > 0) {
     throw new Error('CMS returned no detail records for the requested IDs');
@@ -300,5 +335,5 @@ if (require.main === module) {
 
 module.exports = {
   signS3Request, buildDetailUrl, fetchDetailBatch,
-  getCatalogueIds, getPendingIds, putObject, uploadRecords, run
+  getCatalogueIds, getPendingIds, putObject, getObject, uploadRecords, run
 };
