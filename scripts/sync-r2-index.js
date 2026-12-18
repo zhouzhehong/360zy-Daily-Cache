@@ -121,6 +121,11 @@ function getCatalogueIds(rootDir = process.cwd()) {
 }
 
 function getPendingIds(rootDir = process.cwd(), limit = 0) {
+  if (process.env.R2_FULL === 'true') {
+    const allIds = getCatalogueIds(rootDir);
+    return limit > 0 ? allIds.slice(0, limit) : allIds;
+  }
+
   const pendingPath = path.join(rootDir, 'r2_pending_ids.json');
   let ids = readJson(pendingPath, []);
   if (!Array.isArray(ids)) throw new Error('r2_pending_ids.json must contain an array');
@@ -295,6 +300,7 @@ async function run(options = {}) {
     for (const record of records) recordsForVerification.add(String(record.vod_id));
     stats.writtenRecords += records.length;
     stats.batches += current.length;
+    if (offset + CMS_CONCURRENCY < batches.length) await sleep(150);
 
     if (stats.batches % 20 === 0 || offset + CMS_CONCURRENCY >= batches.length) {
       console.log(JSON.stringify({
