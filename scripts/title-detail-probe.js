@@ -1,14 +1,17 @@
 'use strict';
 
-const API = 'https://360zyzz.com/api.php/provide/vod/';
+const API_BASES = [
+  'https://360zyzz.com/api.php/provide/vod/',
+  'https://360zy.com/api.php/provide/vod/'
+];
 const { getObject } = require('./sync-r2-index');
 
-async function cms(params) {
-  const url = new URL(API);
+async function cms(base, params) {
+  const url = new URL(base);
   for (const [key, value] of Object.entries(params)) url.searchParams.set(key, String(value));
   const response = await fetch(url, {headers:{
-    'User-Agent':'360zy-title-detail-diagnostic/1.1',
-    'Referer':'https://360zyzz.com/',
+    'User-Agent':'360zy-title-detail-diagnostic/1.2',
+    'Referer':new URL(base).origin+'/',
     'Accept':'application/json'
   }, signal:AbortSignal.timeout(20000)});
   if (!response.ok) throw new Error('CMS HTTP ' + response.status);
@@ -41,19 +44,20 @@ function summarizePlay(detail) {
   return {rawChars:raw.length, sourceGroupCount:groups.length, totalRawEntries:groups.reduce((n,g)=>n+g.rawEntryCount,0), totalWorkerAccepted:groups.reduce((n,g)=>n+g.workerAcceptedCount,0), groups};
 }
 
-async function inspectId(id, sourceName) {
-  const detailResponse=await cms({ac:'detail',ids:id,at:'json'});
+async function inspectId(base, id) {
+  const detailResponse=await cms(base,{ac:'detail',ids:id,at:'json'});
   const detail=(detailResponse.list||[]).find(x=>String(x.vod_id)===String(id));
-  if (!detail) { console.log('DETAIL_MISSING',JSON.stringify({id,sourceName})); return; }
-  const cmsSummary={id:String(detail.vod_id),name:detail.vod_name,type_id:detail.type_id,type_name:detail.type_name,remarks:detail.vod_remarks,total:detail.vod_total,play:summarizePlay(detail)};
-  console.log('CMS_DETAIL_SUMMARY',JSON.stringify(cmsSummary));
+  if (!detail) { console.log('DETAIL_MISSING',JSON.stringify({host:new URL(base).host,id})); return; }
+  const play=summarizePlay(detail);
+  console.log('DETAIL_SUMMARY',JSON.stringify({host:new URL(base).host,id:String(detail.vod_id),name:detail.vod_name,type_id:detail.type_id,type_name:detail.type_name,remarks:detail.vod_remarks,total:detail.vod_total,play}));
+  if (new URL(base).host!=='360zyzz.com') return;
   try {
     const bytes=await getObject('media/'+id+'.json');
     const wrapper=JSON.parse(bytes.toString('utf8'));
     const stored=wrapper.media || wrapper;
-    console.log('R2_DETAIL_SUMMARY',JSON.stringify({
+    console.log('R2_COMPARE',JSON.stringify({
       id:String(stored.vod_id),name:stored.vod_name,syncedAt:wrapper.syncedAt||null,
-      play:summarizePlay(stored),
+      r2Play:summarizePlay(stored),
       cmsR2PlayUrlEqual:String(detail.vod_play_url||'')===String(stored.vod_play_url||'')
     }));
   } catch (error) {
@@ -61,30 +65,24 @@ async function inspectId(id, sourceName) {
   }
 }
 
+async function searchHost(base) {
+  const host=new URL(base).host;
+  try {
+    const terms=['终局第一季','The Endgame','终局'];
+    for (const term of terms) {
+      const result=await cms(base,{ac:'videolist',wd:term,pg:1,pagesize:100});
+      const matches=(result.list||[]).filter(x=>/终局|endgame/i.test(String(x.vod_name||'')));
+      console.log('CMS_SEARCH',JSON.stringify({host,term,total:result.total,pagecount:result.pagecount,candidates:matches.map(x=>({id:String(x.vod_id),name:x.vod_name,type_id:x.type_id,type_name:x.type_name}))}));
+      for (const item of matches) await inspectId(base,String(item.vod_id));
+    }
+  } catch(error) {
+    console.log('HOST_SEARCH_FAILED',JSON.stringify({host,error:String(error.message||error)}));
+  }
+}
+
 async function main() {
-  const categories=await cms({ac:'list'});
-  if (!Array.isArray(categories.class)) throw new Error('CMS ac=list has no class[]');
-  const western=categories.class.filter(x=>/欧美剧/i.test(String(x.type_name||'')));
-  console.log('WESTERN_CATEGORIES',JSON.stringify(western.map(x=>({id:String(x.type_id),name:x.type_name}))));
-  const candidates=[];
-  for (const category of western) {
-    const first=await cms({ac:'videolist',t:category.type_id,pg:1,pagesize:100});
-    const pagecount=Number(first.pagecount||1);
-    const pages=await Promise.all(Array.from({length:Math.max(0,pagecount-1)},(_,i)=>cms({ac:'videolist',t:category.type_id,pg:i+2,pagesize:100})));
-    const all=[...(first.list||[]),...pages.flatMap(x=>x.list||[])];
-    const found=all.filter(x=>/终局|endgame/i.test(String(x.vod_name||'')));
-    console.log('WESTERN_CATEGORY_SCAN',JSON.stringify({id:String(category.type_id),name:category.type_name,total:first.total,pagecount,listCount:all.length,found:found.map(x=>({id:String(x.vod_id),name:x.vod_name,remarks:x.vod_remarks}))}));
-    candidates.push(...found);
-  }
-  const searchTerms=['终局第一季','The Endgame','终局'];
-  for (const term of searchTerms) {
-    const result=await cms({ac:'videolist',wd:term,pg:1,pagesize:100});
-    const matches=(result.list||[]).filter(x=>/终局|endgame/i.test(String(x.vod_name||'')));
-    console.log('CMS_SEARCH',JSON.stringify({term,total:result.total,pagecount:result.pagecount,candidates:matches.map(x=>({id:String(x.vod_id),name:x.vod_name,type_id:x.type_id,type_name:x.type_name}))}));
-    candidates.push(...matches);
-  }
-  const unique=[...new Map(candidates.map(x=>[String(x.vod_id),x])).values()];
-  if (!unique.length) throw new Error('No Endgame/终局 entry found in CMS western drama categories or title searches');
-  for (const item of unique) await inspectId(String(item.vod_id),'catalogue/search');
+  for (const base of API_BASES) await searchHost(base);
+  const knownIds=['112005','111922','110592','109665'];
+  for (const id of knownIds) await inspectId(API_BASES[0],id);
 }
 main().catch(error=>{console.error('TITLE_DIAGNOSTIC_FAILED',error.stack||error);process.exitCode=1;});
