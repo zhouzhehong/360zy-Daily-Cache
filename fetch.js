@@ -3,7 +3,8 @@ const path = require('path');
 const crypto = require('crypto');
 const { pinyin } = require('pinyin-pro');
 
-const API_BASE = 'https://360zy.com/api.php/provide/vod/';
+const API_BASE = 'https://360zyzz.com/api.php/provide/vod/';
+const R2_PENDING_IDS_FILE = 'r2_pending_ids.json';
 const STATE_FILE = 'sync_state.json';
 const CATEGORIES_FILE = 'categories.json';
 const PAGE_SIZE = 100;
@@ -56,7 +57,7 @@ async function fetchJson(url, fetchImpl = global.fetch) {
   for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
     try {
       const response = await fetchImpl(url, {
-        headers: { 'User-Agent': 'Mozilla/5.0', 'Referer': 'https://360zy.com/' }
+        headers: { 'User-Agent': 'Mozilla/5.0', 'Referer': 'https://360zyzz.com/' }
       });
       if (!response || !response.ok) throw new Error(`HTTP ${response ? response.status : 'unknown'}`);
       const data = await response.json();
@@ -350,11 +351,14 @@ async function runSync(options = {}) {
   const newFiles = new Map();
   const statsArray = [];
   const currentManagedFiles = new Set();
+  const r2PendingIds = new Set();
 
   for (const category of categories) {
     const fetched = fullSync
       ? await fetchAllCategoryItems(category, { fetchImpl, wait })
       : await fetchRecentCategoryItems(category, { fetchImpl, wait });
+
+    for (const id of fetched.items.keys()) r2PendingIds.add(String(id));
 
     let merged;
     if (fullSync) {
@@ -395,6 +399,8 @@ async function runSync(options = {}) {
 
   newFiles.set(CATEGORIES_FILE, JSON.stringify(categories, null, 2));
   newFiles.set(STATE_FILE, JSON.stringify(state, null, 2));
+  // Transient input for the R2 detail-index step; workflow does not commit this file.
+  newFiles.set(R2_PENDING_IDS_FILE, JSON.stringify([...r2PendingIds]));
 
   commitTransaction(rootDir, newFiles, obsoleteFiles);
   return state;
