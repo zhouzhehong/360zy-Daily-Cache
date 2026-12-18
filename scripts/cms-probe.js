@@ -1,3 +1,4 @@
+const fs = require('node:fs');
 const API_BASES = [
   // The current public homepage advertises this Apple CMS interface.
   'https://360zyzz.com/api.php/provide/vod/',
@@ -57,38 +58,70 @@ function countEpisodes(raw) {
   });
 }
 
+function inspectPlayLink(entry) {
+  const splitAt = entry.indexOf('$');
+  if (splitAt < 0) return {http:false, extension:'', workerAccepted:false};
+  const value = entry.slice(splitAt + 1).trim();
+  try {
+    const url = new URL(value);
+    const path = url.pathname.toLowerCase();
+    const extension = path.includes('.') ? path.slice(path.lastIndexOf('.') + 1) : '';
+    const http = url.protocol === 'http:' || url.protocol === 'https:';
+    const allowed = new Set(['m3u8','mp4','m4v','mpd','flv','mov','mkv','webm','ts','avi']);
+    return {http, extension, workerAccepted:http && allowed.has(extension)};
+  } catch {
+    return {http:false, extension:'', workerAccepted:false};
+  }
+}
+
 function summarizeDetail(detail) {
   const from = typeof detail.vod_play_from === 'string' ? detail.vod_play_from : '';
   const playUrl = typeof detail.vod_play_url === 'string' ? detail.vod_play_url : '';
   const groups = countEpisodes(playUrl);
-  const scrubbed = playUrl.split('$$$').map(group =>
-    group.split('#').slice(0, 4).map(entry => {
-      const splitAt = entry.indexOf('$');
-      return splitAt < 0 ? entry.slice(0, 80) : entry.slice(0, splitAt) + '$[PLAY_URL_REDACTED]';
-    }).join('#')
-  ).join(' $$$ ').slice(0, 700);
-
   return {
-    id: String(detail.vod_id ?? ''),
-    name: String(detail.vod_name ?? ''),
-    type_id: detail.type_id ?? null,
-    type_name: detail.type_name ?? null,
-    keys: Object.keys(detail).filter(key => /^vod_(?:play|time|name|id|remarks|type)/.test(key)).sort(),
-    play_from_type: typeof detail.vod_play_from,
-    play_from: from.slice(0, 300),
-    play_url_type: typeof detail.vod_play_url,
-    play_url_chars: playUrl.length,
-    source_group_count: groups.length,
-    source_groups: groups.map(group => ({
-      sourceIndex: group.sourceIndex,
-      episode_count: group.count,
-      titles: group.entries.slice(0, 8).map(item => item.title),
-      http_url_entries: group.entries.filter(item => item.hasHttpUrl).length
-    })),
-    play_url_sample_redacted: scrubbed
+    id:String(detail.vod_id ?? ''),
+    name:String(detail.vod_name ?? ''),
+    type_id:detail.type_id ?? null,
+    type_name:detail.type_name ?? null,
+    vod_time:detail.vod_time ?? null,
+    play_from_type:typeof detail.vod_play_from,
+    play_from:from.slice(0,300),
+    play_url_type:typeof detail.vod_play_url,
+    play_url_chars:playUrl.length,
+    source_group_count:groups.length,
+    source_groups:groups.map(group => {
+      const rawEntries = group.entries.map(item => {
+        const raw = group.sourceIndex >= 0 ? playUrl.split('$$$')[group.sourceIndex].split('#')[item.episodeIndex] : '';
+        return {title:item.title, ...inspectPlayLink(raw)};
+      });
+      return {
+        sourceIndex:group.sourceIndex,
+        episode_count:group.count,
+        titles:group.entries.slice(0,15).map(item=>item.title),
+        http_url_entries:rawEntries.filter(item=>item.http).length,
+        worker_extension_accepted:rawEntries.filter(item=>item.workerAccepted).length,
+        extension_counts:rawEntries.reduce((acc,item)=>{const key=item.extension || '(none)';acc[key]=(acc[key]||0)+1;return acc;},{})
+      };
+    }),
+    raw_url_payload_redacted:true
   };
 }
 
+function loadExistingIndexIds() {
+  const ids = new Set();
+  for (const file of fs.readdirSync(process.cwd())) {
+    if (!file.endsWith('.json') || file === 'categories.json' || file === 'sync_state.json') continue;
+    try {
+      const data = JSON.parse(fs.readFileSync(file, 'utf8'));
+      if (!Array.isArray(data)) continue;
+      for (const item of data) {
+        const id = item && (item.id ?? item.vod_id);
+        if (id !== undefined && id !== null) ids.add(String(id));
+      }
+    } catch {}
+  }
+  return ids;
+}
 async function selectApi() {
   const errors = [];
   for (const base of API_BASES) {
@@ -111,11 +144,11 @@ async function probeHomepagePagination() {
     const url = new URL(path, 'https://360zy.com/');
     const response = await fetch(url, {
       headers: {
-        'User-Agent': 'Mozilla/5.0 (compatible; 360zy-CMS-Probe/1.0)',
-        'Referer': 'https://360zy.com/',
-        'Accept': 'text/html,application/xhtml+xml'
+        'User-Agent':'Mozilla/5.0 (compatible; 360zy-CMS-Probe/1.0)',
+        'Referer':'https://360zy.com/',
+        'Accept':'text/html,application/xhtml+xml'
       },
-      signal: AbortSignal.timeout(20000)
+      signal:AbortSignal.timeout(20000)
     });
     const html = await response.text();
     if (!response.ok) throw new Error(`Homepage HTTP ${response.status} for ${path}`);
@@ -128,28 +161,30 @@ async function probeHomepagePagination() {
       const digitStart = found + marker.length;
       let digitEnd = digitStart;
       while (digitEnd < html.length && html.charCodeAt(digitEnd) >= 48 && html.charCodeAt(digitEnd) <= 57) digitEnd++;
-      if (digitEnd > digitStart && html.slice(digitEnd, digitEnd + 5) === '.html') {
-        ids.push({id:html.slice(digitStart, digitEnd)});
-      }
-      cursor = Math.max(digitEnd, found + marker.length);
+      if (digitEnd > digitStart && html.slice(digitEnd, digitEnd + 5) === '.html') ids.push({id:html.slice(digitStart,digitEnd)});
+      cursor = Math.max(digitEnd,found + marker.length);
     }
     return {status:response.status,bytes:Buffer.byteLength(html),ids};
   }
-
   try {
     const [page1,page2] = await Promise.all([getPage('/'),getPage('/index-2.html')]);
     const firstIds = new Set(page1.ids.map(item=>item.id));
-    console.log('HOMEPAGE_PAGINATION', {
-      page1: {status:page1.status, html_bytes:page1.bytes, items:page1.ids.length, sample:page1.ids.slice(0,3)},
-      page2: {status:page2.status, html_bytes:page2.bytes, items:page2.ids.length, sample:page2.ids.slice(0,3)},
-      shared_ids:page2.ids.filter(item=>firstIds.has(item.id)).length,
-      page2_distinct_ids:page2.ids.filter(item=>!firstIds.has(item.id)).length
+    const indexIds = loadExistingIndexIds();
+    const missing = page2.ids.filter(item=>!indexIds.has(item.id));
+    console.log('HOMEPAGE_PAGINATION_AND_INDEX_COVERAGE', {
+      page1:{status:page1.status,html_bytes:page1.bytes,items:page1.ids.length},
+      page2:{status:page2.status,html_bytes:page2.bytes,items:page2.ids.length},
+      shared_ids_between_pages:page2.ids.filter(item=>firstIds.has(item.id)).length,
+      existing_index_ids:indexIds.size,
+      page1_ids_present_in_category_index:page1.ids.filter(item=>indexIds.has(item.id)).length,
+      page2_ids_present_in_category_index:page2.ids.filter(item=>indexIds.has(item.id)).length,
+      page2_missing_from_category_index:missing.length,
+      missing_page2_sample:missing.slice(0,15).map(item=>item.id)
     });
-  } catch (error) {
-    console.log('HOMEPAGE_PAGINATION_PROBE_FAILED:', String(error.message || error));
+  } catch(error) {
+    console.log('HOMEPAGE_PAGINATION_PROBE_FAILED:',String(error.message||error));
   }
 }
-
 async function main() {
   console.log('360zy public CMS probe');
   console.log('Started:', new Date().toISOString());
@@ -169,6 +204,7 @@ async function main() {
 
   let detailProbes = 0;
   let pageTwoProbes = 0;
+  let pageTwoDetailProbes = 0;
 
   for (const category of serialCategories) {
     await sleep(500);
@@ -212,6 +248,14 @@ async function main() {
             id:String(item.vod_id ?? ''), name:String(item.vod_name ?? '')
           }))
         });
+        if (String(category.type_id) === '14' && second.list[0] && second.list[0].vod_id != null) {
+          await sleep(500);
+          const pageTwoId = String(second.list[0].vod_id);
+          const pageTwoDetail = await request({ac:'detail',ids:pageTwoId,at:'json'});
+          const pageTwoRecord = Array.isArray(pageTwoDetail.list) ? pageTwoDetail.list.find(item=>String(item.vod_id)===pageTwoId) : null;
+          console.log('PAGE_2_DETAIL',pageTwoRecord ? summarizeDetail(pageTwoRecord) : {requested_id:pageTwoId,detail_keys:Object.keys(pageTwoDetail||{})});
+          pageTwoDetailProbes++;
+        }
       }
     }
 
@@ -242,6 +286,7 @@ async function main() {
     api_host:new URL(activeApi).host,
     detail_probes:detailProbes,
     page_two_probes:pageTwoProbes,
+    page_two_detail_probes:pageTwoDetailProbes,
     completed_at:new Date().toISOString()
   });
 }
