@@ -105,9 +105,47 @@ async function selectApi() {
   throw new Error('All published/legacy API hosts failed: ' + JSON.stringify(errors));
 }
 
+
+async function probeHomepagePagination() {
+  async function getPage(path) {
+    const url = new URL(path, 'https://360zy.com/');
+    const response = await fetch(url, {
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (compatible; 360zy-CMS-Probe/1.0)',
+        'Referer': 'https://360zy.com/',
+        'Accept': 'text/html,application/xhtml+xml'
+      },
+      signal: AbortSignal.timeout(20000)
+    });
+    const html = await response.text();
+    if (!response.ok) throw new Error(`Homepage HTTP ${response.status} for ${path}`);
+    const ids = [];
+    const re = /href=["'](?:https?:\\/\\/(?:www\\.)?360zy\\.com)?\\/voddetail\\/(\\d+)\\.html["'][^>]*>([\\s\\S]*?)<\\/a>/gi;
+    for (const match of html.matchAll(re)) {
+      const name = match[2].replace(/<[^>]+>/g, ' ').replace(/&nbsp;|&#160;/g, ' ').replace(/\\s+/g, ' ').trim();
+      ids.push({id:match[1], name:name.slice(0,100)});
+    }
+    return {status:response.status,bytes:Buffer.byteLength(html),ids};
+  }
+
+  try {
+    const [page1,page2] = await Promise.all([getPage('/'),getPage('/index-2.html')]);
+    const firstIds = new Set(page1.ids.map(item=>item.id));
+    console.log('HOMEPAGE_PAGINATION', {
+      page1: {status:page1.status, html_bytes:page1.bytes, items:page1.ids.length, sample:page1.ids.slice(0,3)},
+      page2: {status:page2.status, html_bytes:page2.bytes, items:page2.ids.length, sample:page2.ids.slice(0,3)},
+      shared_ids:page2.ids.filter(item=>firstIds.has(item.id)).length,
+      page2_distinct_ids:page2.ids.filter(item=>!firstIds.has(item.id)).length
+    });
+  } catch (error) {
+    console.log('HOMEPAGE_PAGINATION_PROBE_FAILED:', String(error.message || error));
+  }
+}
+
 async function main() {
   console.log('360zy public CMS probe');
   console.log('Started:', new Date().toISOString());
+  await probeHomepagePagination();
 
   const classes = await selectApi();
   const serialCategories = classes
