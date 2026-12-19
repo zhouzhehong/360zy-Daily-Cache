@@ -96,6 +96,12 @@ function resolveTargetCategory(item, sourceCategory) {
   // Concert/live-event content is separated from all variety-show categories.
   if (includesAny(searchable, CONCERT_MARKERS)) return '演唱会';
 
+  // Preserve clearly labelled western drama and anime even if unrelated
+  // metadata happens to contain a common trope word such as 重生.
+  if (new Set(['欧美剧', '动漫', '国产动漫', '欧美动漫', '日韩动漫', '动画片']).has(sourceName)) {
+    return sourceName;
+  }
+
   // The eight dedicated CMS short-drama categories are one content type.
   if (SHORT_DRAMA_CATEGORY_IDS.has(sourceId) || SHORT_DRAMA_CATEGORY_NAMES.has(sourceName)) {
     return '短剧';
