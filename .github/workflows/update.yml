@@ -73,6 +73,8 @@ jobs:
           if [[ "${GITHUB_EVENT_NAME}" == "push" && "${HEAD_COMMIT_MESSAGE}" == *"[catalogue-rebuild-only]"* ]]; then
             echo "FULL_SYNC=true" >> "$GITHUB_ENV"
             echo "CATALOGUE_REBUILD_ONLY=true" >> "$GITHUB_ENV"
+          elif [[ "${GITHUB_EVENT_NAME}" == "push" && "${HEAD_COMMIT_MESSAGE}" == *"[force-full-sync]"* ]]; then
+            echo "FULL_SYNC=true" >> "$GITHUB_ENV"
           elif [[ "${GITHUB_EVENT_NAME}" == "schedule" && "${{ github.event.schedule }}" == "17 18 * * 0" ]]; then
             echo "FULL_SYNC=true" >> "$GITHUB_ENV"
           elif [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" && "${{ inputs.force_full }}" == "true" ]]; then
