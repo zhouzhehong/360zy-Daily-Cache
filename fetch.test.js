@@ -329,12 +329,12 @@ test('incremental category moves remove the stale copy from the old category', a
       wait: async () => {}
     });
 
-    const shortFile = path.join(directory, '短剧_C.json');
+    const shortFile = path.join(directory, '短剧_Z.json');
     assert.equal(fs.existsSync(shortFile), true);
     assert.deepEqual(JSON.parse(fs.readFileSync(shortFile, 'utf8')), [
       { id: '9001', name: '重生逆袭作品' }
     ]);
-    assert.equal(fs.existsSync(path.join(directory, '电影_C.json')), false);
+    assert.equal(fs.existsSync(path.join(directory, '电影_Z.json')), false);
     assert.equal(state.statistics.uniqueCount, 1);
   } finally {
     fs.rmSync(directory, { recursive: true, force: true });
