@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const {signS3Request, buildDetailUrl, getPendingIds} = require('./sync-r2-index.js');
+const {signS3Request, buildDetailUrl, getPendingIds, listExistingMediaIds} = require('./sync-r2-index.js');
 
 test('builds the CMS detail URL with all requested IDs', () => {
   const url = new URL(buildDetailUrl(['123', '456'], 'https://360zyzz.com/api.php/provide/vod/'));
@@ -38,4 +38,35 @@ test('uses a small catalogue sample when a smoke test has no pending changes', (
   } finally {
     fs.rmSync(dir, {recursive:true, force:true});
   }
+});
+
+
+test('lists all existing media IDs across paginated R2 object listings', async () => {
+  const calls = [];
+  const fetchImpl = async (url, init) => {
+    calls.push({url: new URL(url), init});
+    if (calls.length === 1) {
+      return {
+        ok: true, status: 200,
+        text: async () => '<ListBucketResult><IsTruncated>true</IsTruncated><NextContinuationToken>next&amp;page</NextContinuationToken><Contents><Key>media/123.json</Key></Contents><Contents><Key>other/999.json</Key></Contents></ListBucketResult>'
+      };
+    }
+    return {
+      ok: true, status: 200,
+      text: async () => '<ListBucketResult><IsTruncated>false</IsTruncated><Contents><Key>media/456.json</Key></Contents><Contents><Key>media/not-a-number.json</Key></Contents></ListBucketResult>'
+    };
+  };
+  const result = await listExistingMediaIds({
+    accountId: 'account',
+    bucket: '360zy',
+    accessKeyId: 'test-access',
+    secretAccessKey: 'test-secret',
+    fetchImpl
+  });
+  assert.deepEqual([...result.ids].sort(), ['123', '456']);
+  assert.equal(result.pages, 2);
+  assert.equal(calls[0].url.searchParams.get('prefix'), 'media/');
+  assert.equal(calls[0].url.searchParams.get('list-type'), '2');
+  assert.equal(calls[1].url.searchParams.get('continuation-token'), 'next&page');
+  assert.equal(calls.every(call => call.init.method === 'GET'), true);
 });
