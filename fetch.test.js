@@ -276,6 +276,23 @@ test('sports events incorrectly filed in short drama are routed out', () => {
   );
 });
 
+test('western drama and anime cannot be reclassified by generic short-drama tag words', () => {
+  assert.equal(
+    resolveTargetCategory(
+      { id: '70', name: 'Western Reborn Series', metadata: { vod_tag: '重生,悬疑' } },
+      { id: '16', name: '欧美剧' }
+    ),
+    '欧美剧'
+  );
+  assert.equal(
+    resolveTargetCategory(
+      { id: '71', name: 'Anime Reborn Hero', metadata: { vod_tag: '重生,逆袭' } },
+      { id: '40', name: '日韩动漫' }
+    ),
+    '日韩动漫'
+  );
+});
+
 test('ordinary movies, western series, variety and anime keep their CMS categories', () => {
   assert.equal(resolveTargetCategory({ id: '6', name: '普通影片' }, { id: '6', name: '动作片' }), '动作片');
   assert.equal(resolveTargetCategory({ id: '7', name: 'Ordinary Series' }, { id: '16', name: '欧美剧' }), '欧美剧');
