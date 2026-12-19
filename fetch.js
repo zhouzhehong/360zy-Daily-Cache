@@ -154,7 +154,7 @@ async function fetchCategoryPages(category, options = {}) {
   const stats = {
     category_id: category.id, category_name: category.name, mode: hours === null ? 'full' : 'incremental',
     total: null, pagecount: null, raw_count: 0, normalized_count: 0, unique_count: 0,
-    successful_pages: 0, failed_pages: 0, complete: false, last_sync: new Date().toISOString()
+    successful_pages: 0, failed_pages: 0, duplicate_records: 0, complete: false, last_sync: new Date().toISOString()
   };
   let metadata = null;
   const fingerprints = new Set();
@@ -216,7 +216,22 @@ async function fetchCategoryPages(category, options = {}) {
       const item = normalizeVideo(raw);
       if (!item) throw new Error(`Invalid video record in ${category.name}, page ${page}`);
       stats.normalized_count++;
-      if (result.has(item.id)) throw new Error(`Duplicate video ID ${item.id} in ${category.name}`);
+      if (result.has(item.id)) {
+        // Some CMS categories repeat the same ID across pages. Keep one
+        // catalogue row and merge non-empty metadata instead of aborting the
+        // entire rebuild. Cross-category conflicts are still checked later.
+        const previous = result.get(item.id);
+        const mergedMetadata = { ...(previous.metadata || {}), ...(item.metadata || {}) };
+        const previousRichness = Object.keys(previous.metadata || {}).length;
+        const nextRichness = Object.keys(item.metadata || {}).length;
+        result.set(item.id, {
+          id: item.id,
+          name: nextRichness > previousRichness ? item.name : previous.name,
+          metadata: mergedMetadata
+        });
+        stats.duplicate_records++;
+        continue;
+      }
       result.set(item.id, item);
     }
 

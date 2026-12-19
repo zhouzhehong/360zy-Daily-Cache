@@ -430,3 +430,32 @@ test('canonical root manifest hides legacy short-drama categories and exposes de
   assert.equal(published.some(item => item.name === '爽文短剧'), false);
   assert.equal(published.some(item => item.name === '现代都市'), false);
 });
+
+test('deduplicates repeated IDs within one CMS category without failing the full sync', async () => {
+  const pages = [
+    {
+      code: 1, total: 2, pagecount: 2,
+      list: [{ vod_id: '5106', vod_name: '同一影片', vod_tag: '' }]
+    },
+    {
+      code: 1, total: 2, pagecount: 2,
+      list: [{ vod_id: '5106', vod_name: '同一影片', vod_tag: '动作,剧情' }]
+    }
+  ];
+  let call = 0;
+  const result = await fetchCategoryPages(
+    { id: '11', name: '剧情片' },
+    {
+      fetchImpl: async () => new Response(JSON.stringify(pages[call++]), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' }
+      }),
+      wait: async () => {}
+    }
+  );
+  assert.equal(result.items.size, 1);
+  assert.equal(result.items.get('5106').name, '同一影片');
+  assert.equal(result.items.get('5106').metadata.vod_tag, '动作,剧情');
+  assert.equal(result.stats.duplicate_records, 1);
+  assert.equal(result.stats.raw_count, 2);
+});
