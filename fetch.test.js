@@ -5,6 +5,7 @@ const os = require('node:os');
 const path = require('node:path');
 
 const { fetchCategoryPages, runSync, readState } = require('./fetch.js');
+const { resolveTargetCategory } = require('./scripts/catalogue-classifier.js');
 
 function response(data) {
   return { ok: true, status: 200, json: async () => data };
@@ -218,4 +219,135 @@ test('accepts an empty category with zero pages', async () => {
   assert.equal(result.stats.pagecount, 0);
   assert.equal(result.stats.successful_pages, 0);
   assert.equal(result.stats.complete, true);
+});
+
+
+test('short-drama CMS subcategories are canonicalized into one short-drama category', () => {
+  const categories = [
+    ['46', '爽文短剧'], ['47', '现代都市'], ['48', '脑洞悬疑'],
+    ['49', '年代穿越'], ['50', '古装仙侠'], ['51', '反转爽剧'],
+    ['52', '女频恋爱'], ['53', '成长逆袭']
+  ];
+  for (const [id, name] of categories) {
+    assert.equal(resolveTargetCategory({ id: '1', name: '测试条目' }, { id, name }), '短剧');
+  }
+});
+
+test('explicit short-drama tags such as 重生 and 逆袭 override a generic CMS category', () => {
+  assert.equal(
+    resolveTargetCategory(
+      { id: '1', name: '重生后的故事', metadata: { vod_tag: '重生,逆袭' } },
+      { id: '13', name: '国产剧' }
+    ),
+    '短剧'
+  );
+  // A title word alone is deliberately insufficient; this protects ordinary
+  // full-length drama/movies from being reclassified based on a vague title.
+  assert.equal(
+    resolveTargetCategory({ id: '2', name: '重生' }, { id: '13', name: '国产剧' }),
+    '国产剧'
+  );
+});
+
+test('concerts are separated from variety shows', () => {
+  assert.equal(
+    resolveTargetCategory(
+      { id: '3', name: '某歌手2026世界巡回演唱会' },
+      { id: '34', name: '大陆综艺' }
+    ),
+    '演唱会'
+  );
+});
+
+test('sports events incorrectly filed in short drama are routed out', () => {
+  assert.equal(
+    resolveTargetCategory(
+      { id: '4', name: '法甲联赛 2026 精彩赛事' },
+      { id: '46', name: '爽文短剧' }
+    ),
+    '足球'
+  );
+  assert.equal(
+    resolveTargetCategory(
+      { id: '5', name: 'NBA 常规赛' },
+      { id: '46', name: '爽文短剧' }
+    ),
+    'NBA'
+  );
+});
+
+test('ordinary movies, western series, variety and anime keep their CMS categories', () => {
+  assert.equal(resolveTargetCategory({ id: '6', name: '普通影片' }, { id: '6', name: '动作片' }), '动作片');
+  assert.equal(resolveTargetCategory({ id: '7', name: 'Ordinary Series' }, { id: '16', name: '欧美剧' }), '欧美剧');
+  assert.equal(resolveTargetCategory({ id: '8', name: '普通综艺' }, { id: '34', name: '大陆综艺' }), '大陆综艺');
+  assert.equal(resolveTargetCategory({ id: '9', name: '普通动画' }, { id: '40', name: '日韩动漫' }), '日韩动漫');
+});
+
+test('incremental category moves remove the stale copy from the old category', async () => {
+  const directory = makeTempDir();
+  try {
+    const categories = [
+      { type_id: 1, type_name: '电影' },
+      { type_id: 13, type_name: '国产剧' }
+    ];
+    const initialFetch = createFetch(categories, async ({ category }) => {
+      if (category === '1') return { total: 1, pagecount: 1, list: [{ vod_id: '9001', vod_name: '重生逆袭作品' }] };
+      return { total: 0, pagecount: 0, list: [] };
+    });
+    await runSync({ rootDir: directory, fullSync: true, fetchImpl: initialFetch, wait: async () => {} });
+
+    const incrementalFetch = createFetch(categories, async ({ category, hours }) => {
+      assert.equal(hours, '24');
+      if (category === '1') return { total: 0, pagecount: 0, list: [] };
+      return {
+        total: 1,
+        pagecount: 1,
+        list: [{ vod_id: '9001', vod_name: '重生逆袭作品', vod_tag: '重生,逆袭' }]
+      };
+    });
+    const state = await runSync({
+      rootDir: directory,
+      fullSync: false,
+      fetchImpl: incrementalFetch,
+      wait: async () => {}
+    });
+
+    const shortFile = path.join(directory, '短剧_C.json');
+    assert.equal(fs.existsSync(shortFile), true);
+    assert.deepEqual(JSON.parse(fs.readFileSync(shortFile, 'utf8')), [
+      { id: '9001', name: '重生逆袭作品' }
+    ]);
+    assert.equal(fs.existsSync(path.join(directory, '电影_C.json')), false);
+    assert.equal(state.statistics.uniqueCount, 1);
+  } finally {
+    fs.rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test('same ID returned by incompatible current categories is quarantined, not duplicated', async () => {
+  const directory = makeTempDir();
+  try {
+    const categories = [
+      { type_id: 1, type_name: '电影' },
+      { type_id: 16, type_name: '欧美剧' }
+    ];
+    const fetchImpl = createFetch(categories, async () => ({
+      total: 1,
+      pagecount: 1,
+      list: [{ vod_id: '9002', vod_name: '同名冲突记录' }]
+    }));
+    const state = await runSync({
+      rootDir: directory,
+      fullSync: true,
+      fetchImpl,
+      wait: async () => {}
+    });
+
+    assert.equal(state.statistics.quarantinedIds, 1);
+    assert.equal(fs.existsSync(path.join(directory, '待核验_T.json')), true);
+    assert.equal(fs.existsSync(path.join(directory, '电影_T.json')), false);
+    assert.equal(fs.existsSync(path.join(directory, '欧美剧_T.json')), false);
+  } finally {
+    fs.rmSync(directory, { recursive: true, force: true });
+  }
 });
