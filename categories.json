@@ -168,35 +168,15 @@
     "name": "西部片"
   },
   {
-    "id": "46",
-    "name": "爽文短剧"
+    "id": "derived-short-drama",
+    "name": "短剧"
   },
   {
-    "id": "47",
-    "name": "现代都市"
+    "id": "derived-concerts",
+    "name": "演唱会"
   },
   {
-    "id": "48",
-    "name": "脑洞悬疑"
-  },
-  {
-    "id": "49",
-    "name": "年代穿越"
-  },
-  {
-    "id": "50",
-    "name": "古装仙侠"
-  },
-  {
-    "id": "51",
-    "name": "反转爽剧"
-  },
-  {
-    "id": "52",
-    "name": "女频恋爱"
-  },
-  {
-    "id": "53",
-    "name": "成长逆袭"
+    "id": "derived-review",
+    "name": "待核验"
   }
 ]
