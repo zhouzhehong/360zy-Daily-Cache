@@ -2,6 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { pinyin } = require('pinyin-pro');
+const { resolveTargetCategory, getCategoryNameFromFileName } = require('./scripts/catalogue-classifier.js');
 
 const API_BASE = 'https://360zyzz.com/api.php/provide/vod/';
 const R2_PENDING_IDS_FILE = 'r2_pending_ids.json';
@@ -92,9 +93,19 @@ function normalizeVideo(raw) {
   const id = String(rawId).trim();
   const name = String(rawName).trim();
   if (!id || !name) return null;
-  return { id, name };
-}
 
+  // Keep only classification metadata in memory. Catalogue JSON stays
+  // backward-compatible ({id,name}) after buildCategoryFiles serializes it.
+  const metadata = {};
+  const fields = ['type_id', 'type_name', 'vod_tag', 'vod_class', 'vod_remarks'];
+  for (const field of fields) {
+    const value = raw[field] ?? (raw.metadata && raw.metadata[field]);
+    if (value !== undefined && value !== null && value !== '') {
+      metadata[field] = String(value);
+    }
+  }
+  return { id, name, metadata };
+}
 async function getCategories(options = {}) {
   const fetchImpl = options.fetchImpl || global.fetch;
   const data = await fetchJson(`${API_BASE}?ac=list`, fetchImpl);
@@ -275,18 +286,33 @@ function buildCategoryFiles(categoryName, items) {
   for (const item of items.values()) {
     const letter = getLetter(item.name);
     if (!groups.has(letter)) groups.set(letter, []);
-    groups.get(letter).push(item);
+    // Keep the public catalogue schema stable; classification metadata is used
+    // to route records but is not exposed to existing Worker clients.
+    groups.get(letter).push({ id: item.id, name: item.name });
   }
   const files = new Map();
   for (const [letter, list] of groups) {
     list.sort((a, b) => a.id.localeCompare(b.id, undefined, { numeric: true }));
-    const fileName = `${prefix}_${letter}.json`;
+    const fileName = prefix + '_' + letter + '.json';
     validateManagedFile(fileName);
     files.set(fileName, JSON.stringify(list, null, 2));
   }
   return files;
 }
 
+function validateExclusiveBuckets(buckets) {
+  const ownerById = new Map();
+  for (const [categoryName, items] of buckets) {
+    for (const id of items.keys()) {
+      const previous = ownerById.get(id);
+      if (previous && previous !== categoryName) {
+        throw new Error('Catalogue ID ' + id + ' exists in both ' + previous + ' and ' + categoryName);
+      }
+      ownerById.set(id, categoryName);
+    }
+  }
+  return ownerById;
+}
 function commitTransaction(rootDir, newFiles, obsoleteFiles) {
   const token = `${Date.now()}-${crypto.randomBytes(8).toString('hex')}`;
   const stageDir = path.join(rootDir, `.sync-stage-${token}`);
@@ -346,66 +372,164 @@ async function runSync(options = {}) {
 
   const oldState = readState(rootDir);
   const oldManagedFiles = new Set(oldState.managedFiles);
-
   const categories = await getCategories({ fetchImpl });
-  const newFiles = new Map();
+  const buckets = new Map();
   const statsArray = [];
-  const currentManagedFiles = new Set();
   const r2PendingIds = new Set();
+  const reclassified = {};
+  const conflictIds = new Set();
+  const conflictNames = new Map();
 
+  const ensureBucket = name => {
+    if (!buckets.has(name)) buckets.set(name, new Map());
+    return buckets.get(name);
+  };
+  const removeEverywhere = id => {
+    for (const items of buckets.values()) items.delete(id);
+  };
+  const recordMove = (source, target) => {
+    if (source && source !== target) {
+      const key = source + ' -> ' + target;
+      reclassified[key] = (reclassified[key] || 0) + 1;
+    }
+  };
+
+  // Incremental runs start from the committed catalogue, but normalize legacy
+  // short-drama subcategories and unambiguous concert/sports titles first.
+  // This also repairs old files even when those IDs are not in today's delta.
+  if (!fullSync) {
+    const legacyOwner = new Map();
+    for (const fileName of oldManagedFiles) {
+      const sourceName = getCategoryNameFromFileName(fileName);
+      const filePath = path.join(rootDir, fileName);
+      if (!fs.existsSync(filePath)) continue;
+      const content = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+      if (!Array.isArray(content)) throw new Error('Existing data file is not an array: ' + fileName);
+
+      for (const raw of content) {
+        const item = normalizeVideo(raw);
+        if (!item) continue;
+        const targetName = resolveTargetCategory(item, sourceName);
+        const previousOwner = legacyOwner.get(item.id);
+        if (previousOwner && previousOwner !== targetName) {
+          conflictIds.add(item.id);
+          conflictNames.set(item.id, item.name);
+          removeEverywhere(item.id);
+          continue;
+        }
+        legacyOwner.set(item.id, targetName);
+        ensureBucket(targetName).set(item.id, item);
+        recordMove(sourceName, targetName);
+      }
+    }
+
+    // IDs already duplicated across different legacy categories are isolated;
+    // a fresh, single-category CMS result later in this run may resolve them.
+    for (const id of conflictIds) removeEverywhere(id);
+  }
+
+  const updatesById = new Map();
   for (const category of categories) {
     const fetched = fullSync
       ? await fetchAllCategoryItems(category, { fetchImpl, wait })
       : await fetchRecentCategoryItems(category, { fetchImpl, wait });
 
-    for (const id of fetched.items.keys()) r2PendingIds.add(String(id));
-
-    let merged;
-    if (fullSync) {
-      merged = fetched.items;
-    } else {
-      merged = readExistingCategoryItems(rootDir, category.name, [...oldManagedFiles]);
-      for (const [id, item] of fetched.items) merged.set(id, item);
+    statsArray.push(fetched.stats);
+    for (const [id, item] of fetched.items) {
+      r2PendingIds.add(String(id));
+      const targetName = resolveTargetCategory(item, category);
+      if (!updatesById.has(id)) updatesById.set(id, new Map());
+      updatesById.get(id).set(targetName, { item, sourceName: category.name });
     }
+  }
 
-    const categoryFiles = buildCategoryFiles(category.name, merged);
-    for (const [fileName, content] of categoryFiles) {
-      newFiles.set(fileName, content);
+  // A record returned by one current CMS category is authoritative and removes
+  // every stale copy from its previous category. If the current CMS returns
+  // the same ID in two incompatible target buckets, quarantine it instead of
+  // letting category iteration order decide which folder wins.
+  for (const [id, assignments] of updatesById) {
+    removeEverywhere(id);
+    if (assignments.size > 1) {
+      conflictIds.add(id);
+      const first = assignments.values().next().value;
+      conflictNames.set(id, first.item.name);
+      continue;
+    }
+    const [targetName, assignment] = assignments.entries().next().value;
+    ensureBucket(targetName).set(id, assignment.item);
+    recordMove(assignment.sourceName, targetName);
+    conflictIds.delete(id);
+    conflictNames.delete(id);
+  }
+
+  if (conflictIds.size > 0) {
+    const quarantine = ensureBucket('待核验');
+    for (const id of conflictIds) {
+      const name = conflictNames.get(id) || id;
+      quarantine.set(id, { id, name, metadata: {} });
+    }
+  }
+
+  // Never commit two copies of one catalogue ID to different categories.
+  validateExclusiveBuckets(buckets);
+
+  const newFiles = new Map();
+  const currentManagedFiles = new Set();
+  const outputCounts = {};
+  for (const [categoryName, items] of buckets) {
+    if (items.size === 0) continue;
+    outputCounts[categoryName] = items.size;
+    const categoryFiles = buildCategoryFiles(categoryName, items);
+    for (const [fileName, fileContent] of categoryFiles) {
+      newFiles.set(fileName, fileContent);
       currentManagedFiles.add(fileName);
     }
-    fetched.stats.unique_count = merged.size;
-    statsArray.push(fetched.stats);
   }
 
   if (statsArray.length !== categories.length || statsArray.some(item => !item.complete)) {
     throw new Error('Not all categories completed successfully');
   }
 
-  const obsoleteFiles = fullSync ? [...oldManagedFiles].filter(file => !currentManagedFiles.has(file)) : [];
-
+  // Obsolete files are deleted in both full and incremental mode so migrated
+  // categories cannot linger as empty or stale directories.
+  const obsoleteFiles = [...oldManagedFiles].filter(file => !currentManagedFiles.has(file)).sort();
+  const ownerById = validateExclusiveBuckets(buckets);
   const state = {
-    status: 'completed', lastSync: new Date().toISOString(), syncMode: fullSync ? 'full' : 'incremental',
-    categories: categories.map(item => item.name), managedFiles: [...currentManagedFiles].sort(),
+    status: 'completed',
+    lastSync: new Date().toISOString(),
+    syncMode: fullSync ? 'full' : 'incremental',
+    categories: categories.map(item => item.name),
+    derivedCategories: ['短剧', '演唱会', '待核验'],
+    managedFiles: [...currentManagedFiles].sort(),
+    removedFiles: obsoleteFiles,
     statistics: {
-      totalCategories: categories.length, completedCategories: statsArray.length, failedCategories: 0,
+      totalCategories: categories.length,
+      completedCategories: statsArray.length,
+      failedCategories: 0,
       rawCount: statsArray.reduce((sum, item) => sum + item.raw_count, 0),
       normalizedCount: statsArray.reduce((sum, item) => sum + item.normalized_count, 0),
-      uniqueCount: statsArray.reduce((sum, item) => sum + item.unique_count, 0),
+      uniqueCount: ownerById.size,
+      outputRecords: ownerById.size,
+      quarantinedIds: conflictIds.size,
       successfulPages: statsArray.reduce((sum, item) => sum + item.successful_pages, 0),
       failedPages: statsArray.reduce((sum, item) => sum + item.failed_pages, 0)
+    },
+    classification: {
+      outputCounts,
+      reclassified,
+      quarantinedIds: [...conflictIds].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
     },
     categoryStatistics: statsArray
   };
 
   newFiles.set(CATEGORIES_FILE, JSON.stringify(categories, null, 2));
   newFiles.set(STATE_FILE, JSON.stringify(state, null, 2));
-  // Transient input for the R2 detail-index step; workflow does not commit this file.
+  // Transient input for the R2 detail-index step; workflow does not commit it.
   newFiles.set(R2_PENDING_IDS_FILE, JSON.stringify([...r2PendingIds]));
 
   commitTransaction(rootDir, newFiles, obsoleteFiles);
   return state;
 }
-
 async function main() {
   const fullSync = process.env.FULL_SYNC === 'true' || !fs.existsSync(path.join(process.cwd(), STATE_FILE));
   const state = await runSync({ fullSync });
@@ -421,5 +545,5 @@ if (require.main === module) {
 
 module.exports = {
   getCategories, fetchCategoryPages, fetchAllCategoryItems, fetchRecentCategoryItems,
-  normalizeVideo, getLetter, buildCategoryFiles, readState, commitTransaction, runSync
+  normalizeVideo, getLetter, buildCategoryFiles, validateExclusiveBuckets, readState, commitTransaction, runSync
 };
