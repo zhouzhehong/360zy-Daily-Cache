@@ -6,6 +6,7 @@ on:
     paths:
       - 'fetch.js'
       - 'fetch.test.js'
+      - 'scripts/catalogue-classifier.js'
       - 'scripts/sync-r2-index.js'
       - 'scripts/sync-r2-index.test.js'
       - '.github/workflows/update.yml'
@@ -65,9 +66,14 @@ jobs:
           echo "Actual start UTC: $(date -u +'%Y-%m-%dT%H:%M:%SZ')"
 
       - name: Determine sync mode
+        env:
+          HEAD_COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
         shell: bash
         run: |
-          if [[ "${GITHUB_EVENT_NAME}" == "schedule" && "${{ github.event.schedule }}" == "17 18 * * 0" ]]; then
+          if [[ "${GITHUB_EVENT_NAME}" == "push" && "${HEAD_COMMIT_MESSAGE}" == *"[catalogue-rebuild-only]"* ]]; then
+            echo "FULL_SYNC=true" >> "$GITHUB_ENV"
+            echo "CATALOGUE_REBUILD_ONLY=true" >> "$GITHUB_ENV"
+          elif [[ "${GITHUB_EVENT_NAME}" == "schedule" && "${{ github.event.schedule }}" == "17 18 * * 0" ]]; then
             echo "FULL_SYNC=true" >> "$GITHUB_ENV"
           elif [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" && "${{ inputs.force_full }}" == "true" ]]; then
             echo "FULL_SYNC=true" >> "$GITHUB_ENV"
@@ -89,17 +95,28 @@ jobs:
           if (!Array.isArray(state.categories) || !Array.isArray(state.managedFiles)) throw new Error('Invalid sync state structure');
           if (state.statistics.completedCategories !== state.statistics.totalCategories) throw new Error('Not all categories completed');
           if (state.statistics.failedCategories !== 0 || state.statistics.failedPages !== 0) throw new Error('Sync contains failures');
+          const owners = new Map();
           for (const file of state.managedFiles) {
             if (typeof file !== 'string' || file.includes('..') || file.includes('/') || file.includes('\\') || !file.endsWith('.json') || !fs.existsSync(file)) {
               throw new Error(`Invalid or missing data file: ${file}`);
             }
             const data = JSON.parse(fs.readFileSync(file, 'utf8'));
             if (!Array.isArray(data)) throw new Error(`Data file is not an array: ${file}`);
+            for (const item of data) {
+              const id = String(item && (item.id ?? item.vod_id) || '').trim();
+              if (!id) throw new Error(`Missing ID in ${file}`);
+              if (owners.has(id) && owners.get(id) !== file) {
+                throw new Error(`ID ${id} appears in both ${owners.get(id)} and ${file}`);
+              }
+              owners.set(id, file);
+            }
           }
-          console.log('Generated data validation passed');
+          if (state.statistics.uniqueCount !== owners.size) throw new Error('Unique catalogue count does not match generated files');
+          console.log('Generated data validation passed: ' + owners.size + ' unique IDs, no cross-category duplicates');
           NODE
 
       - name: Sync detailed episode index to Cloudflare R2
+        if: env.CATALOGUE_REBUILD_ONLY != 'true'
         env:
           R2_ACCOUNT_ID: '899ec306697199e864bf8448f6ca517b'
           R2_BUCKET: '360zy'
@@ -118,7 +135,7 @@ jobs:
           const fs = require('fs');
           const { spawnSync } = require('child_process');
           const state = JSON.parse(fs.readFileSync('sync_state.json', 'utf8'));
-          const files = ['sync_state.json', 'categories.json', ...state.managedFiles];
+          const files = ['sync_state.json', 'categories.json', ...state.managedFiles, ...(state.removedFiles || [])];
           const result = spawnSync('git', ['add', '--', ...new Set(files)], { stdio: 'inherit' });
           if (result.status !== 0) process.exit(result.status || 1);
           NODE
