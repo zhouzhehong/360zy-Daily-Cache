@@ -9,6 +9,12 @@ const SHORT_DRAMA_CATEGORY_NAMES = new Set([
   '古装仙侠', '反转爽剧', '女频恋爱', '成长逆袭'
 ]);
 const SPORTS_CATEGORY_NAMES = new Set(['体育', '足球', '篮球', 'NBA']);
+const REGIONAL_DRAMA_CATEGORIES = new Set(['欧美剧', '台湾剧', '香港剧', '韩国剧', '日本剧', '海外剧', '泰国剧']);
+const SHORT_DRAMA_TITLE_PATTERNS = [
+  /(?:重生|穿越|归来|开局).{0,10}(?:逆袭|复仇|打脸|首富|战神|神医|总裁|女帝|龙王|豪门|千金|大佬|奶爸|无敌)/,
+  /(?:战神|龙王|神医|赘婿|神豪|首富|女帝|奶爸|总裁|千金|大佬|萌宝).{0,8}(?:归来|下山|逆袭|复仇|打脸|觉醒)/,
+  /(?:逆袭|复仇|打脸).{0,10}(?:首富|千金|豪门|总裁|女帝|大佬)/
+];
 const FOOTBALL_MARKERS = [
   '足球', '法甲', '英超', '西甲', '意甲', '德甲', '中超', '中甲',
   '欧冠', '世界杯', '欧洲杯', '亚洲杯', '世俱杯', '足总杯', '国足'
@@ -60,6 +66,19 @@ function hasTaggedMarker(item, markers) {
   return includesAny(tagText, markers);
 }
 
+function hasShortDramaTitlePattern(title) {
+  const normalized = normalizeText(title);
+  return SHORT_DRAMA_TITLE_PATTERNS.some(pattern => pattern.test(normalized));
+}
+
+function isProtectedFromShortDramaTropes(sourceName) {
+  return sourceName === '电影' ||
+    /片$/.test(sourceName) ||
+    /综艺$/.test(sourceName) ||
+    /动漫$/.test(sourceName) ||
+    REGIONAL_DRAMA_CATEGORIES.has(sourceName);
+}
+
 function getSourceName(sourceCategory) {
   if (typeof sourceCategory === 'string') return sourceCategory;
   return sourceCategory && sourceCategory.name ? String(sourceCategory.name) : '';
@@ -96,24 +115,23 @@ function resolveTargetCategory(item, sourceCategory) {
   // Concert/live-event content is separated from all variety-show categories.
   if (includesAny(searchable, CONCERT_MARKERS)) return '演唱会';
 
-  // Preserve clearly labelled western drama and anime even if unrelated
-  // metadata happens to contain a common trope word such as 重生.
-  if (new Set(['欧美剧', '动漫', '国产动漫', '欧美动漫', '日韩动漫', '动画片']).has(sourceName)) {
-    return sourceName;
-  }
-
   // The eight dedicated CMS short-drama categories are one content type.
   if (SHORT_DRAMA_CATEGORY_IDS.has(sourceId) || SHORT_DRAMA_CATEGORY_NAMES.has(sourceName)) {
     return '短剧';
   }
 
-  // Retagged titles are moved only when CMS tag/class metadata supplies a
-  // recognizable short-drama trope. A lone word in a title is not enough.
-  if (hasTaggedMarker(item, SHORT_DRAMA_TAG_MARKERS)) return '短剧';
-
-  // Explicit "短剧/微短剧/爽剧" in a title is unambiguous even if the CMS
-  // placed it in a generic category.
+  // An explicit short-drama label in the title is definitive.
   if (includesAny(title, ['短剧', '微短剧', '爽剧', '爽文短剧'])) return '短剧';
+
+  // Films, variety, anime and regional/foreign series stay in their source
+  // category when a common story trope appears as metadata.
+  if (isProtectedFromShortDramaTropes(sourceName)) return sourceName;
+
+  // Generic Chinese drama categories can be overridden by explicit CMS tags.
+  // Compound title patterns catch clear short-drama titles without treating a
+  // lone word such as "重生" as conclusive evidence.
+  if (hasTaggedMarker(item, SHORT_DRAMA_TAG_MARKERS)) return '短剧';
+  if (hasShortDramaTitlePattern(title)) return '短剧';
 
   return sourceName;
 }

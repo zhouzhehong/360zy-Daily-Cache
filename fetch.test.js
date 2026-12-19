@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
-const { fetchCategoryPages, runSync, readState } = require('./fetch.js');
+const { fetchCategoryPages, runSync, readState, buildPublicCategories } = require('./fetch.js');
 const { resolveTargetCategory } = require('./scripts/catalogue-classifier.js');
 
 function response(data) {
@@ -293,6 +293,47 @@ test('western drama and anime cannot be reclassified by generic short-drama tag 
   );
 });
 
+test('movie and variety categories stay intact when trope-like tags occur', () => {
+  assert.equal(
+    resolveTargetCategory(
+      { id: '72', name: '普通电影', metadata: { vod_tag: '重生,逆袭' } },
+      { id: '6', name: '动作片' }
+    ),
+    '动作片'
+  );
+  assert.equal(
+    resolveTargetCategory(
+      { id: '73', name: '普通综艺', metadata: { vod_tag: '重生,逆袭' } },
+      { id: '34', name: '大陆综艺' }
+    ),
+    '大陆综艺'
+  );
+  assert.equal(
+    resolveTargetCategory(
+      { id: '74', name: '普通韩剧', metadata: { vod_tag: '重生,逆袭' } },
+      { id: '15', name: '韩国剧' }
+    ),
+    '韩国剧'
+  );
+});
+
+test('compound short-drama title patterns are recognized without matching a lone trope word', () => {
+  assert.equal(
+    resolveTargetCategory(
+      { id: '75', name: '重生后逆袭成为首富' },
+      { id: '13', name: '国产剧' }
+    ),
+    '短剧'
+  );
+  assert.equal(
+    resolveTargetCategory(
+      { id: '76', name: '重生之门' },
+      { id: '13', name: '国产剧' }
+    ),
+    '国产剧'
+  );
+});
+
 test('ordinary movies, western series, variety and anime keep their CMS categories', () => {
   assert.equal(resolveTargetCategory({ id: '6', name: '普通影片' }, { id: '6', name: '动作片' }), '动作片');
   assert.equal(resolveTargetCategory({ id: '7', name: 'Ordinary Series' }, { id: '16', name: '欧美剧' }), '欧美剧');
@@ -367,4 +408,25 @@ test('same ID returned by incompatible current categories is quarantined, not du
   } finally {
     fs.rmSync(directory, { recursive: true, force: true });
   }
+});
+
+test('canonical root manifest hides legacy short-drama categories and exposes derived folders', () => {
+  const categories = [
+    { id: '16', name: '欧美剧' },
+    { id: '34', name: '大陆综艺' },
+    { id: '46', name: '爽文短剧' },
+    { id: '47', name: '现代都市' },
+    { id: '40', name: '日韩动漫' }
+  ];
+  const buckets = new Map([
+    ['短剧', new Map([['1', {}]])],
+    ['演唱会', new Map([['2', {}]])],
+    ['待核验', new Map()]
+  ]);
+  const published = buildPublicCategories(categories, buckets);
+  assert.deepEqual(published.map(item => item.name), [
+    '欧美剧', '大陆综艺', '日韩动漫', '短剧', '演唱会'
+  ]);
+  assert.equal(published.some(item => item.name === '爽文短剧'), false);
+  assert.equal(published.some(item => item.name === '现代都市'), false);
 });

@@ -2,7 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { pinyin } = require('pinyin-pro');
-const { resolveTargetCategory, getCategoryNameFromFileName } = require('./scripts/catalogue-classifier.js');
+const { resolveTargetCategory, getCategoryNameFromFileName, SHORT_DRAMA_CATEGORY_IDS, SHORT_DRAMA_CATEGORY_NAMES } = require('./scripts/catalogue-classifier.js');
 
 const API_BASE = 'https://360zyzz.com/api.php/provide/vod/';
 const R2_PENDING_IDS_FILE = 'r2_pending_ids.json';
@@ -280,6 +280,22 @@ function readExistingCategoryItems(rootDir, categoryName, managedFiles) {
   return items;
 }
 
+function buildPublicCategories(sourceCategories, buckets) {
+  const primary = sourceCategories.filter(category =>
+    !SHORT_DRAMA_CATEGORY_IDS.has(String(category.id)) &&
+    !SHORT_DRAMA_CATEGORY_NAMES.has(String(category.name))
+  );
+  const existingNames = new Set(primary.map(category => category.name));
+  const derived = [
+    ['derived-short-drama', '短剧'],
+    ['derived-concerts', '演唱会'],
+    ['derived-review', '待核验']
+  ]
+    .filter(([, name]) => (buckets.get(name)?.size || 0) > 0 && !existingNames.has(name))
+    .map(([id, name]) => ({ id, name }));
+  return [...primary, ...derived];
+}
+
 function buildCategoryFiles(categoryName, items) {
   const groups = new Map();
   const prefix = safeFilePart(categoryName);
@@ -494,12 +510,15 @@ async function runSync(options = {}) {
   // categories cannot linger as empty or stale directories.
   const obsoleteFiles = [...oldManagedFiles].filter(file => !currentManagedFiles.has(file)).sort();
   const ownerById = validateExclusiveBuckets(buckets);
+  const publishedCategories = buildPublicCategories(categories, buckets);
+  const derivedCategories = publishedCategories.filter(category => String(category.id).startsWith('derived-')).map(category => category.name);
   const state = {
     status: 'completed',
     lastSync: new Date().toISOString(),
     syncMode: fullSync ? 'full' : 'incremental',
     categories: categories.map(item => item.name),
-    derivedCategories: ['短剧', '演唱会', '待核验'],
+    derivedCategories,
+    publishedCategories,
     managedFiles: [...currentManagedFiles].sort(),
     removedFiles: obsoleteFiles,
     statistics: {
@@ -522,7 +541,9 @@ async function runSync(options = {}) {
     categoryStatistics: statsArray
   };
 
-  newFiles.set(CATEGORIES_FILE, JSON.stringify(categories, null, 2));
+  // Worker uses categories.json as its root-directory manifest. Publish the
+  // canonical category set, not the eight legacy short-drama subcategories.
+  newFiles.set(CATEGORIES_FILE, JSON.stringify(publishedCategories, null, 2));
   newFiles.set(STATE_FILE, JSON.stringify(state, null, 2));
   // Transient input for the R2 detail-index step; workflow does not commit it.
   newFiles.set(R2_PENDING_IDS_FILE, JSON.stringify([...r2PendingIds]));
@@ -545,5 +566,5 @@ if (require.main === module) {
 
 module.exports = {
   getCategories, fetchCategoryPages, fetchAllCategoryItems, fetchRecentCategoryItems,
-  normalizeVideo, getLetter, buildCategoryFiles, validateExclusiveBuckets, readState, commitTransaction, runSync
+  normalizeVideo, getLetter, buildCategoryFiles, buildPublicCategories, validateExclusiveBuckets, readState, commitTransaction, runSync
 };
