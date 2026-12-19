@@ -138,12 +138,10 @@ function getPaginationMetadata(data) {
 }
 
 function getPageFingerprint(list) {
-  const ids = list.map(raw => {
-    if (!raw || typeof raw !== 'object') return null;
-    const id = raw.vod_id ?? raw.id;
-    return id === undefined || id === null ? null : String(id);
-  });
-  return crypto.createHash('sha256').update(JSON.stringify(ids)).digest('hex');
+  // Fingerprint the full page payload, not just its IDs. The CMS can repeat
+  // an individual video ID across pages while returning richer metadata;
+  // that is a duplicate record, not evidence that pagination is stuck.
+  return crypto.createHash('sha256').update(JSON.stringify(list)).digest('hex');
 }
 
 async function fetchCategoryPages(category, options = {}) {
