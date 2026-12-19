@@ -41,10 +41,15 @@ function signS3Request(method, urlValue, body, credentials, now = new Date()) {
     'x-amz-content-sha256:' + payloadHash + '\n' +
     'x-amz-date:' + amzDate + '\n';
   const signedHeaders = 'host;x-amz-content-sha256;x-amz-date';
+  const canonicalQuery = [...url.searchParams.entries()]
+    .sort((a, b) => a[0].localeCompare(b[0]) || a[1].localeCompare(b[1]))
+    .map(([key, value]) => encodeURIComponent(key).replace(/[!'()*]/g, c => '%' + c.charCodeAt(0).toString(16).toUpperCase()) + '=' +
+      encodeURIComponent(value).replace(/[!'()*]/g, c => '%' + c.charCodeAt(0).toString(16).toUpperCase()))
+    .join('&');
   const canonicalRequest = [
     method.toUpperCase(),
     url.pathname || '/',
-    url.searchParams.toString(),
+    canonicalQuery,
     canonicalHeaders,
     signedHeaders,
     payloadHash
@@ -221,6 +226,67 @@ async function putObject(key, body, options = {}) {
   throw lastError || new Error('R2 upload failed: ' + key);
 }
 
+function decodeXml(value) {
+  return String(value).replace(/&amp;/g, '&').replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'");
+}
+
+async function listExistingMediaIds(options = {}) {
+  const accountId = options.accountId || process.env.R2_ACCOUNT_ID;
+  const bucket = options.bucket || process.env.R2_BUCKET || DEFAULT_BUCKET;
+  const accessKeyId = options.accessKeyId || process.env.R2_ACCESS_KEY_ID;
+  const secretAccessKey = options.secretAccessKey || process.env.R2_SECRET_ACCESS_KEY;
+  const fetchImpl = options.fetchImpl || global.fetch;
+  if (!accountId || !accessKeyId || !secretAccessKey) throw new Error('Missing R2_ACCOUNT_ID or R2 S3 credentials');
+
+  const endpoint = options.endpoint || ('https://' + accountId + '.r2.cloudflarestorage.com');
+  const url = new URL(endpoint.replace(/\/+$/, '') + '/' + bucket + '/');
+  const ids = new Set();
+  let continuationToken = '';
+  let pages = 0;
+  const seenTokens = new Set();
+
+  do {
+    url.search = '';
+    url.searchParams.set('list-type', '2');
+    url.searchParams.set('prefix', 'media/');
+    if (continuationToken) url.searchParams.set('continuation-token', continuationToken);
+    const headers = signS3Request('GET', url.toString(), Buffer.alloc(0), {accessKeyId, secretAccessKey});
+    let response;
+    let lastError;
+    for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
+      try {
+        response = await fetchImpl(url, {method: 'GET', headers});
+        if (response.ok) break;
+        const detail = await response.text().catch(() => '');
+        lastError = new Error('R2 LIST failed: HTTP ' + response.status + (detail ? ' (' + detail.slice(0, 240) + ')' : ''));
+        if (![429, 500, 502, 503, 504].includes(response.status)) throw lastError;
+      } catch (error) {
+        lastError = error;
+        if (error.message.startsWith('R2 LIST failed: HTTP ') && !/HTTP (429|500|502|503|504)\b/.test(error.message)) throw error;
+      }
+      if (attempt < MAX_RETRIES) await sleep(1000 * attempt);
+    }
+    if (!response || !response.ok) throw lastError || new Error('R2 LIST failed');
+    const xml = await response.text();
+    for (const match of xml.matchAll(/<Key>([\s\S]*?)<\/Key>/g)) {
+      const found = /^media\/(\d+)\.json$/.exec(decodeXml(match[1]));
+      if (found) ids.add(found[1]);
+    }
+    pages++;
+    const truncated = /<IsTruncated>true<\/IsTruncated>/i.test(xml);
+    const tokenMatch = xml.match(/<NextContinuationToken>([\s\S]*?)<\/NextContinuationToken>/);
+    continuationToken = truncated && tokenMatch ? decodeXml(tokenMatch[1]) : '';
+    if (truncated && !continuationToken) throw new Error('R2 LIST is truncated but has no continuation token');
+    if (continuationToken) {
+      if (seenTokens.has(continuationToken)) throw new Error('R2 LIST repeated a continuation token');
+      seenTokens.add(continuationToken);
+    }
+  } while (continuationToken);
+
+  return {ids, pages};
+}
+
 async function getObject(key, options = {}) {
   const accountId = options.accountId || process.env.R2_ACCOUNT_ID;
   const bucket = options.bucket || process.env.R2_BUCKET || DEFAULT_BUCKET;
@@ -256,22 +322,34 @@ async function run(options = {}) {
   const limit = Number.isSafeInteger(options.limit)
     ? Math.max(0, options.limit)
     : Math.max(0, Number(process.env.R2_LIMIT || 0) || 0);
-  const ids = getPendingIds(rootDir, limit);
+  const candidateIds = getPendingIds(rootDir, limit);
   const syncedAt = new Date().toISOString();
+  const reconcileAll = process.env.FULL_SYNC === 'true' || process.env.R2_FULL === 'true';
+  let ids = candidateIds;
+  let existingPages = 0;
+  let skippedExisting = 0;
+  if (reconcileAll && ids.length > 0) {
+    const existing = await listExistingMediaIds(options);
+    existingPages = existing.pages;
+    ids = candidateIds.filter(id => !existing.ids.has(id));
+    skippedExisting = candidateIds.length - ids.length;
+    console.log(JSON.stringify({r2Reconcile: 'full', catalogueIds: candidateIds.length, existingObjects: existing.ids.size, missingToUpload: ids.length, listPages: existingPages}));
+  }
 
   if (ids.length === 0) {
-    console.log(JSON.stringify({
-      status: 'no_changes',
-      message: 'No new or updated catalogue IDs in this incremental run.',
-      syncedAt
-    }, null, 2));
-    return {status: 'no_changes', requestedIds: 0, writtenRecords: 0};
+    const noChangeStats = {status: 'no_changes', syncedAt, requestedIds: candidateIds.length, writtenRecords: 0, skippedExisting, existingListPages: existingPages, missingIds: 0};
+    await putObject('meta/last-sync.json', JSON.stringify(noChangeStats, null, 2), options);
+    console.log(JSON.stringify(noChangeStats, null, 2));
+    return noChangeStats;
   }
 
   const stats = {
     status: 'completed',
     syncedAt,
-    requestedIds: ids.length,
+    requestedIds: candidateIds.length,
+    candidatesToFetch: ids.length,
+    skippedExisting,
+    existingListPages: existingPages,
     batches: 0,
     writtenRecords: 0,
     missingIds: 0,
@@ -341,5 +419,5 @@ if (require.main === module) {
 
 module.exports = {
   signS3Request, buildDetailUrl, fetchDetailBatch,
-  getCatalogueIds, getPendingIds, putObject, getObject, uploadRecords, run
+  getCatalogueIds, getPendingIds, putObject, getObject, listExistingMediaIds, uploadRecords, run
 };
