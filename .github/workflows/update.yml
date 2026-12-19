@@ -28,7 +28,7 @@ on:
 
 concurrency:
   group: 360zy-data-sync-main
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 permissions:
   contents: write
