@@ -174,9 +174,5 @@
   {
     "id": "derived-concerts",
     "name": "演唱会"
-  },
-  {
-    "id": "derived-review",
-    "name": "待核验"
   }
 ]
