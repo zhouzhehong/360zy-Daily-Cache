@@ -70,7 +70,10 @@ jobs:
           HEAD_COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
         shell: bash
         run: |
-          if [[ "${GITHUB_EVENT_NAME}" == "push" && "${HEAD_COMMIT_MESSAGE}" == *"[catalogue-rebuild-only]"* ]]; then
+          if [[ "${GITHUB_EVENT_NAME}" == "push" && "${HEAD_COMMIT_MESSAGE}" == *"[r2-reconcile-full]"* ]]; then
+            echo "R2_FULL=true" >> "$GITHUB_ENV"
+            echo "FULL_SYNC=false" >> "$GITHUB_ENV"
+          elif [[ "${GITHUB_EVENT_NAME}" == "push" && "${HEAD_COMMIT_MESSAGE}" == *"[catalogue-rebuild-only]"* ]]; then
             echo "FULL_SYNC=true" >> "$GITHUB_ENV"
             echo "CATALOGUE_REBUILD_ONLY=true" >> "$GITHUB_ENV"
           elif [[ "${GITHUB_EVENT_NAME}" == "push" && "${HEAD_COMMIT_MESSAGE}" == *"[force-full-sync]"* ]]; then
