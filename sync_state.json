@@ -1,6 +1,6 @@
 {
   "status": "completed",
-  "lastSync": "2026-12-24T15:55:11.750Z",
+  "lastSync": "2026-12-24T21:13:56.553Z",
   "syncMode": "incremental",
   "categories": [
     "电影",
@@ -1089,8 +1089,8 @@
     "totalCategories": 50,
     "completedCategories": 50,
     "failedCategories": 0,
-    "rawCount": 159,
-    "normalizedCount": 159,
+    "rawCount": 164,
+    "normalizedCount": 164,
     "uniqueCount": 76029,
     "outputRecords": 76029,
     "quarantinedIds": 0,
@@ -1160,7 +1160,7 @@
       "failed_pages": 0,
       "duplicate_records": 0,
       "complete": true,
-      "last_sync": "2026-12-24T15:53:32.582Z"
+      "last_sync": "2026-12-24T21:12:19.390Z"
     },
     {
       "category_id": "2",
@@ -1175,7 +1175,7 @@
       "failed_pages": 0,
       "duplicate_records": 0,
       "complete": true,
-      "last_sync": "2026-12-24T15:53:34.532Z"
+      "last_sync": "2026-12-24T21:12:21.298Z"
     },
     {
       "category_id": "3",
@@ -1190,7 +1190,7 @@
       "failed_pages": 0,
       "duplicate_records": 0,
       "complete": true,
-      "last_sync": "2026-12-24T15:53:36.472Z"
+      "last_sync": "2026-12-24T21:12:23.205Z"
     },
     {
       "category_id": "4",
@@ -1205,7 +1205,7 @@
       "failed_pages": 0,
       "duplicate_records": 0,
       "complete": true,
-      "last_sync": "2026-12-24T15:53:38.414Z"
+      "last_sync": "2026-12-24T21:12:25.111Z"
     },
     {
       "category_id": "6",
@@ -1220,7 +1220,7 @@
       "failed_pages": 0,
       "duplicate_records": 0,
       "complete": true,
-      "last_sync": "2026-12-24T15:53:40.358Z"
+      "last_sync": "2026-12-24T21:12:27.017Z"
     },
     {
       "category_id": "7",
@@ -1235,7 +1235,7 @@
       "failed_pages": 0,
       "duplicate_records": 0,
       "complete": true,
-      "last_sync": "2026-12-24T15:53:42.340Z"
+      "last_sync": "2026-12-24T21:12:28.945Z"
     },
     {
       "category_id": "8",
@@ -1250,7 +1250,7 @@
       "failed_pages": 0,
       "duplicate_records": 0,
       "complete": true,
-      "last_sync": "2026-12-24T15:53:44.301Z"
+      "last_sync": "2026-12-24T21:12:30.873Z"
     },
     {
       "category_id": "9",
@@ -1265,7 +1265,7 @@
       "failed_pages": 0,
       "duplicate_records": 0,
       "complete": true,
-      "last_sync": "2026-12-24T15:53:46.266Z"
+      "last_sync": "2026-12-24T21:12:32.926Z"
     },
     {
       "category_id": "10",
@@ -1280,7 +1280,7 @@
       "failed_pages": 0,
       "duplicate_records": 0,
       "complete": true,
-      "last_sync": "2026-12-24T15:53:48.272Z"
+      "last_sync": "2026-12-24T21:12:34.859Z"
     },
     {
       "category_id": "11",
@@ -1295,7 +1295,7 @@
       "failed_pages": 0,
       "duplicate_records": 0,
       "complete": true,
-      "last_sync": "2026-12-24T15:53:50.240Z"
+      "last_sync": "2026-12-24T21:12:36.791Z"
     },
     {
       "category_id": "12",
@@ -1310,22 +1310,22 @@
       "failed_pages": 0,
       "duplicate_records": 0,
       "complete": true,
-      "last_sync": "2026-12-24T15:53:52.207Z"
+      "last_sync": "2026-12-24T21:12:38.754Z"
     },
     {
       "category_id": "13",
       "category_name": "国产剧",
       "mode": "incremental",
-      "total": 21,
+      "total": 22,
       "pagecount": 1,
-      "raw_count": 21,
-      "normalized_count": 21,
-      "unique_count": 21,
+      "raw_count": 22,
+      "normalized_count": 22,
+      "unique_count": 22,
       "successful_pages": 1,
       "failed_pages": 0,
       "duplicate_records": 0,
       "complete": true,
-      "last_sync": "2026-12-24T15:53:54.153Z"
+      "last_sync": "2026-12-24T21:12:40.670Z"
     },
     {
       "category_id": "14",
@@ -1340,22 +1340,22 @@
       "failed_pages": 0,
       "duplicate_records": 0,
       "complete": true,
-      "last_sync": "2026-12-24T15:53:56.181Z"
+      "last_sync": "2026-12-24T21:12:42.614Z"
     },
     {
       "category_id": "15",
       "category_name": "韩国剧",
       "mode": "incremental",
-      "total": 4,
+      "total": 5,
       "pagecount": 1,
-      "raw_count": 4,
-      "normalized_count": 4,
-      "unique_count": 4,
+      "raw_count": 5,
+      "normalized_count": 5,
+      "unique_count": 5,
       "successful_pages": 1,
       "failed_pages": 0,
       "duplicate_records": 0,
       "complete": true,
-      "last_sync": "2026-12-24T15:53:58.131Z"
+      "last_sync": "2026-12-24T21:12:44.568Z"
     },
     {
       "category_id": "16",
@@ -1370,7 +1370,7 @@
       "failed_pages": 0,
       "duplicate_records": 0,
       "complete": true,
-      "last_sync": "2026-12-24T15:54:00.100Z"
+      "last_sync": "2026-12-24T21:12:46.498Z"
     },
     {
       "category_id": "17",
@@ -1385,7 +1385,7 @@
       "failed_pages": 0,
       "duplicate_records": 0,
       "complete": true,
-      "last_sync": "2026-12-24T15:54:02.063Z"
+      "last_sync": "2026-12-24T21:12:48.439Z"
     },
     {
       "category_id": "18",
@@ -1400,7 +1400,7 @@
       "failed_pages": 0,
       "duplicate_records": 0,
       "complete": true,
-      "last_sync": "2026-12-24T15:54:04.006Z"
+      "last_sync": "2026-12-24T21:12:50.347Z"
     },
     {
       "category_id": "20",
@@ -1415,7 +1415,7 @@
       "failed_pages": 0,
       "duplicate_records": 0,
       "complete": true,
-      "last_sync": "2026-12-24T15:54:05.971Z"
+      "last_sync": "2026-12-24T21:12:52.308Z"
     },
     {
       "category_id": "21",
@@ -1430,7 +1430,7 @@
       "failed_pages": 0,
       "duplicate_records": 0,
       "complete": true,
-      "last_sync": "2026-12-24T15:54:07.933Z"
+      "last_sync": "2026-12-24T21:12:54.272Z"
     },
     {
       "category_id": "22",
@@ -1445,7 +1445,7 @@
       "failed_pages": 0,
       "duplicate_records": 0,
       "complete": true,
-      "last_sync": "2026-12-24T15:54:09.873Z"
+      "last_sync": "2026-12-24T21:12:56.181Z"
     },
     {
       "category_id": "23",
@@ -1460,7 +1460,7 @@
       "failed_pages": 0,
       "duplicate_records": 0,
       "complete": true,
-      "last_sync": "2026-12-24T15:54:11.814Z"
+      "last_sync": "2026-12-24T21:12:58.094Z"
     },
     {
       "category_id": "24",
@@ -1475,7 +1475,7 @@
       "failed_pages": 0,
       "duplicate_records": 0,
       "complete": true,
-      "last_sync": "2026-12-24T15:54:13.788Z"
+      "last_sync": "2026-12-24T21:13:00.004Z"
     },
     {
       "category_id": "25",
@@ -1490,7 +1490,7 @@
       "failed_pages": 0,
       "duplicate_records": 0,
       "complete": true,
-      "last_sync": "2026-12-24T15:54:15.795Z"
+      "last_sync": "2026-12-24T21:13:01.946Z"
     },
     {
       "category_id": "26",
@@ -1505,7 +1505,7 @@
       "failed_pages": 0,
       "duplicate_records": 0,
       "complete": true,
-      "last_sync": "2026-12-24T15:54:17.756Z"
+      "last_sync": "2026-12-24T21:13:03.899Z"
     },
     {
       "category_id": "27",
@@ -1520,7 +1520,7 @@
       "failed_pages": 0,
       "duplicate_records": 0,
       "complete": true,
-      "last_sync": "2026-12-24T15:54:19.700Z"
+      "last_sync": "2026-12-24T21:13:05.818Z"
     },
     {
       "category_id": "28",
@@ -1535,7 +1535,7 @@
       "failed_pages": 0,
       "duplicate_records": 0,
       "complete": true,
-      "last_sync": "2026-12-24T15:54:21.696Z"
+      "last_sync": "2026-12-24T21:13:07.754Z"
     },
     {
       "category_id": "29",
@@ -1550,7 +1550,7 @@
       "failed_pages": 0,
       "duplicate_records": 0,
       "complete": true,
-      "last_sync": "2026-12-24T15:54:23.642Z"
+      "last_sync": "2026-12-24T21:13:09.667Z"
     },
     {
       "category_id": "30",
@@ -1565,7 +1565,7 @@
       "failed_pages": 0,
       "duplicate_records": 0,
       "complete": true,
-      "last_sync": "2026-12-24T15:54:25.606Z"
+      "last_sync": "2026-12-24T21:13:11.640Z"
     },
     {
       "category_id": "31",
@@ -1580,7 +1580,7 @@
       "failed_pages": 0,
       "duplicate_records": 0,
       "complete": true,
-      "last_sync": "2026-12-24T15:54:27.556Z"
+      "last_sync": "2026-12-24T21:13:13.564Z"
     },
     {
       "category_id": "32",
@@ -1595,22 +1595,22 @@
       "failed_pages": 0,
       "duplicate_records": 0,
       "complete": true,
-      "last_sync": "2026-12-24T15:54:29.523Z"
+      "last_sync": "2026-12-24T21:13:15.522Z"
     },
     {
       "category_id": "33",
       "category_name": "泰国剧",
       "mode": "incremental",
-      "total": 2,
+      "total": 4,
       "pagecount": 1,
-      "raw_count": 2,
-      "normalized_count": 2,
-      "unique_count": 2,
+      "raw_count": 4,
+      "normalized_count": 4,
+      "unique_count": 4,
       "successful_pages": 1,
       "failed_pages": 0,
       "duplicate_records": 0,
       "complete": true,
-      "last_sync": "2026-12-24T15:54:31.469Z"
+      "last_sync": "2026-12-24T21:13:17.434Z"
     },
     {
       "category_id": "34",
@@ -1625,7 +1625,7 @@
       "failed_pages": 0,
       "duplicate_records": 0,
       "complete": true,
-      "last_sync": "2026-12-24T15:54:33.430Z"
+      "last_sync": "2026-12-24T21:13:19.361Z"
     },
     {
       "category_id": "35",
@@ -1640,22 +1640,22 @@
       "failed_pages": 0,
       "duplicate_records": 0,
       "complete": true,
-      "last_sync": "2026-12-24T15:54:35.453Z"
+      "last_sync": "2026-12-24T21:13:21.326Z"
     },
     {
       "category_id": "36",
       "category_name": "日韩综艺",
       "mode": "incremental",
-      "total": 4,
+      "total": 5,
       "pagecount": 1,
-      "raw_count": 4,
-      "normalized_count": 4,
-      "unique_count": 4,
+      "raw_count": 5,
+      "normalized_count": 5,
+      "unique_count": 5,
       "successful_pages": 1,
       "failed_pages": 0,
       "duplicate_records": 0,
       "complete": true,
-      "last_sync": "2026-12-24T15:54:37.449Z"
+      "last_sync": "2026-12-24T21:13:23.288Z"
     },
     {
       "category_id": "37",
@@ -1670,7 +1670,7 @@
       "failed_pages": 0,
       "duplicate_records": 0,
       "complete": true,
-      "last_sync": "2026-12-24T15:54:39.394Z"
+      "last_sync": "2026-12-24T21:13:25.222Z"
     },
     {
       "category_id": "38",
@@ -1685,7 +1685,7 @@
       "failed_pages": 0,
       "duplicate_records": 0,
       "complete": true,
-      "last_sync": "2026-12-24T15:54:41.337Z"
+      "last_sync": "2026-12-24T21:13:27.155Z"
     },
     {
       "category_id": "39",
@@ -1700,7 +1700,7 @@
       "failed_pages": 0,
       "duplicate_records": 0,
       "complete": true,
-      "last_sync": "2026-12-24T15:54:43.384Z"
+      "last_sync": "2026-12-24T21:13:29.103Z"
     },
     {
       "category_id": "40",
@@ -1715,7 +1715,7 @@
       "failed_pages": 0,
       "duplicate_records": 0,
       "complete": true,
-      "last_sync": "2026-12-24T15:54:45.330Z"
+      "last_sync": "2026-12-24T21:13:31.010Z"
     },
     {
       "category_id": "41",
@@ -1730,7 +1730,7 @@
       "failed_pages": 0,
       "duplicate_records": 0,
       "complete": true,
-      "last_sync": "2026-12-24T15:54:47.315Z"
+      "last_sync": "2026-12-24T21:13:32.938Z"
     },
     {
       "category_id": "42",
@@ -1745,7 +1745,7 @@
       "failed_pages": 0,
       "duplicate_records": 0,
       "complete": true,
-      "last_sync": "2026-12-24T15:54:49.272Z"
+      "last_sync": "2026-12-24T21:13:34.896Z"
     },
     {
       "category_id": "43",
@@ -1760,7 +1760,7 @@
       "failed_pages": 0,
       "duplicate_records": 0,
       "complete": true,
-      "last_sync": "2026-12-24T15:54:51.240Z"
+      "last_sync": "2026-12-24T21:13:36.804Z"
     },
     {
       "category_id": "45",
@@ -1775,7 +1775,7 @@
       "failed_pages": 0,
       "duplicate_records": 0,
       "complete": true,
-      "last_sync": "2026-12-24T15:54:53.179Z"
+      "last_sync": "2026-12-24T21:13:38.712Z"
     },
     {
       "category_id": "46",
@@ -1790,7 +1790,7 @@
       "failed_pages": 0,
       "duplicate_records": 0,
       "complete": true,
-      "last_sync": "2026-12-24T15:54:55.121Z"
+      "last_sync": "2026-12-24T21:13:40.647Z"
     },
     {
       "category_id": "47",
@@ -1805,7 +1805,7 @@
       "failed_pages": 0,
       "duplicate_records": 0,
       "complete": true,
-      "last_sync": "2026-12-24T15:54:57.091Z"
+      "last_sync": "2026-12-24T21:13:42.608Z"
     },
     {
       "category_id": "48",
@@ -1820,7 +1820,7 @@
       "failed_pages": 0,
       "duplicate_records": 0,
       "complete": true,
-      "last_sync": "2026-12-24T15:54:59.054Z"
+      "last_sync": "2026-12-24T21:13:44.543Z"
     },
     {
       "category_id": "49",
@@ -1835,7 +1835,7 @@
       "failed_pages": 0,
       "duplicate_records": 0,
       "complete": true,
-      "last_sync": "2026-12-24T15:55:00.996Z"
+      "last_sync": "2026-12-24T21:13:46.488Z"
     },
     {
       "category_id": "50",
@@ -1850,7 +1850,7 @@
       "failed_pages": 0,
       "duplicate_records": 0,
       "complete": true,
-      "last_sync": "2026-12-24T15:55:02.941Z"
+      "last_sync": "2026-12-24T21:13:48.385Z"
     },
     {
       "category_id": "51",
@@ -1865,7 +1865,7 @@
       "failed_pages": 0,
       "duplicate_records": 0,
       "complete": true,
-      "last_sync": "2026-12-24T15:55:05.248Z"
+      "last_sync": "2026-12-24T21:13:50.295Z"
     },
     {
       "category_id": "52",
@@ -1880,7 +1880,7 @@
       "failed_pages": 0,
       "duplicate_records": 0,
       "complete": true,
-      "last_sync": "2026-12-24T15:55:07.190Z"
+      "last_sync": "2026-12-24T21:13:52.205Z"
     },
     {
       "category_id": "53",
@@ -1895,7 +1895,7 @@
       "failed_pages": 0,
       "duplicate_records": 0,
       "complete": true,
-      "last_sync": "2026-12-24T15:55:09.129Z"
+      "last_sync": "2026-12-24T21:13:54.120Z"
     }
   ]
 }
