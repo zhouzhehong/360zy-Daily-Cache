@@ -1,6 +1,6 @@
 {
   "status": "completed",
-  "lastSync": "2026-12-29T09:57:11.816Z",
+  "lastSync": "2026-12-29T17:51:39.944Z",
   "syncMode": "incremental",
   "categories": [
     "电影",
@@ -1089,28 +1089,28 @@
     "totalCategories": 50,
     "completedCategories": 50,
     "failedCategories": 0,
-    "rawCount": 128,
-    "normalizedCount": 128,
-    "uniqueCount": 76357,
-    "outputRecords": 76357,
+    "rawCount": 161,
+    "normalizedCount": 161,
+    "uniqueCount": 76390,
+    "outputRecords": 76390,
     "quarantinedIds": 0,
-    "successfulPages": 17,
+    "successfulPages": 15,
     "failedPages": 0
   },
   "classification": {
     "outputCounts": {
       "NBA": 644,
       "体育": 130,
-      "剧情片": 16685,
+      "剧情片": 16687,
       "动作片": 3854,
       "动画片": 520,
       "历史片": 71,
       "古装片": 87,
       "台湾剧": 174,
       "喜剧片": 4063,
-      "国产剧": 4704,
+      "国产剧": 4705,
       "国产动漫": 2732,
-      "大陆综艺": 1579,
+      "大陆综艺": 1581,
       "家庭篇": 48,
       "恐怖片": 486,
       "悬疑片": 786,
@@ -1130,18 +1130,18 @@
       "灾难片": 10,
       "爱情片": 1009,
       "犯罪片": 653,
-      "短剧": 30470,
+      "短剧": 30496,
       "短片": 192,
       "科幻片": 723,
       "篮球": 35,
-      "纪录片": 678,
+      "纪录片": 679,
       "西部片": 52,
       "足球": 839,
-      "韩国剧": 352,
+      "韩国剧": 353,
       "香港剧": 106
     },
     "reclassified": {
-      "爽文短剧 -> 短剧": 30
+      "爽文短剧 -> 短剧": 56
     },
     "quarantinedIds": []
   },
@@ -1159,7 +1159,7 @@
       "failed_pages": 0,
       "duplicate_records": 0,
       "complete": true,
-      "last_sync": "2026-12-29T09:55:32.051Z"
+      "last_sync": "2026-12-29T17:50:00.762Z"
     },
     {
       "category_id": "2",
@@ -1174,7 +1174,7 @@
       "failed_pages": 0,
       "duplicate_records": 0,
       "complete": true,
-      "last_sync": "2026-12-29T09:55:34.006Z"
+      "last_sync": "2026-12-29T17:50:02.699Z"
     },
     {
       "category_id": "3",
@@ -1189,7 +1189,7 @@
       "failed_pages": 0,
       "duplicate_records": 0,
       "complete": true,
-      "last_sync": "2026-12-29T09:55:35.959Z"
+      "last_sync": "2026-12-29T17:50:04.638Z"
     },
     {
       "category_id": "4",
@@ -1204,22 +1204,22 @@
       "failed_pages": 0,
       "duplicate_records": 0,
       "complete": true,
-      "last_sync": "2026-12-29T09:55:37.912Z"
+      "last_sync": "2026-12-29T17:50:06.574Z"
     },
     {
       "category_id": "6",
       "category_name": "动作片",
       "mode": "incremental",
-      "total": 2,
-      "pagecount": 1,
-      "raw_count": 2,
-      "normalized_count": 2,
-      "unique_count": 2,
-      "successful_pages": 1,
+      "total": 0,
+      "pagecount": 0,
+      "raw_count": 0,
+      "normalized_count": 0,
+      "unique_count": 0,
+      "successful_pages": 0,
       "failed_pages": 0,
       "duplicate_records": 0,
       "complete": true,
-      "last_sync": "2026-12-29T09:55:39.879Z"
+      "last_sync": "2026-12-29T17:50:08.511Z"
     },
     {
       "category_id": "7",
@@ -1234,7 +1234,7 @@
       "failed_pages": 0,
       "duplicate_records": 0,
       "complete": true,
-      "last_sync": "2026-12-29T09:55:41.856Z"
+      "last_sync": "2026-12-29T17:50:10.479Z"
     },
     {
       "category_id": "8",
@@ -1249,7 +1249,7 @@
       "failed_pages": 0,
       "duplicate_records": 0,
       "complete": true,
-      "last_sync": "2026-12-29T09:55:43.831Z"
+      "last_sync": "2026-12-29T17:50:12.439Z"
     },
     {
       "category_id": "9",
@@ -1264,7 +1264,7 @@
       "failed_pages": 0,
       "duplicate_records": 0,
       "complete": true,
-      "last_sync": "2026-12-29T09:55:45.815Z"
+      "last_sync": "2026-12-29T17:50:14.421Z"
     },
     {
       "category_id": "10",
@@ -1279,22 +1279,22 @@
       "failed_pages": 0,
       "duplicate_records": 0,
       "complete": true,
-      "last_sync": "2026-12-29T09:55:47.821Z"
+      "last_sync": "2026-12-29T17:50:16.466Z"
     },
     {
       "category_id": "11",
       "category_name": "剧情片",
       "mode": "incremental",
-      "total": 1,
+      "total": 3,
       "pagecount": 1,
-      "raw_count": 1,
-      "normalized_count": 1,
-      "unique_count": 1,
+      "raw_count": 3,
+      "normalized_count": 3,
+      "unique_count": 3,
       "successful_pages": 1,
       "failed_pages": 0,
       "duplicate_records": 0,
       "complete": true,
-      "last_sync": "2026-12-29T09:55:49.799Z"
+      "last_sync": "2026-12-29T17:50:18.449Z"
     },
     {
       "category_id": "12",
@@ -1309,22 +1309,22 @@
       "failed_pages": 0,
       "duplicate_records": 0,
       "complete": true,
-      "last_sync": "2026-12-29T09:55:51.775Z"
+      "last_sync": "2026-12-29T17:50:20.422Z"
     },
     {
       "category_id": "13",
       "category_name": "国产剧",
       "mode": "incremental",
-      "total": 23,
+      "total": 24,
       "pagecount": 1,
-      "raw_count": 23,
-      "normalized_count": 23,
-      "unique_count": 23,
+      "raw_count": 24,
+      "normalized_count": 24,
+      "unique_count": 24,
       "successful_pages": 1,
       "failed_pages": 0,
       "duplicate_records": 0,
       "complete": true,
-      "last_sync": "2026-12-29T09:55:53.760Z"
+      "last_sync": "2026-12-29T17:50:22.381Z"
     },
     {
       "category_id": "14",
@@ -1339,7 +1339,7 @@
       "failed_pages": 0,
       "duplicate_records": 0,
       "complete": true,
-      "last_sync": "2026-12-29T09:55:55.964Z"
+      "last_sync": "2026-12-29T17:50:24.400Z"
     },
     {
       "category_id": "15",
@@ -1354,22 +1354,22 @@
       "failed_pages": 0,
       "duplicate_records": 0,
       "complete": true,
-      "last_sync": "2026-12-29T09:55:57.910Z"
+      "last_sync": "2026-12-29T17:50:26.335Z"
     },
     {
       "category_id": "16",
       "category_name": "欧美剧",
       "mode": "incremental",
-      "total": 2,
+      "total": 1,
       "pagecount": 1,
-      "raw_count": 2,
-      "normalized_count": 2,
-      "unique_count": 2,
+      "raw_count": 1,
+      "normalized_count": 1,
+      "unique_count": 1,
       "successful_pages": 1,
       "failed_pages": 0,
       "duplicate_records": 0,
       "complete": true,
-      "last_sync": "2026-12-29T09:55:59.872Z"
+      "last_sync": "2026-12-29T17:50:28.317Z"
     },
     {
       "category_id": "17",
@@ -1384,7 +1384,7 @@
       "failed_pages": 0,
       "duplicate_records": 0,
       "complete": true,
-      "last_sync": "2026-12-29T09:56:01.855Z"
+      "last_sync": "2026-12-29T17:50:30.290Z"
     },
     {
       "category_id": "18",
@@ -1399,7 +1399,7 @@
       "failed_pages": 0,
       "duplicate_records": 0,
       "complete": true,
-      "last_sync": "2026-12-29T09:56:03.797Z"
+      "last_sync": "2026-12-29T17:50:32.227Z"
     },
     {
       "category_id": "20",
@@ -1414,7 +1414,7 @@
       "failed_pages": 0,
       "duplicate_records": 0,
       "complete": true,
-      "last_sync": "2026-12-29T09:56:05.774Z"
+      "last_sync": "2026-12-29T17:50:34.184Z"
     },
     {
       "category_id": "21",
@@ -1429,7 +1429,7 @@
       "failed_pages": 0,
       "duplicate_records": 0,
       "complete": true,
-      "last_sync": "2026-12-29T09:56:07.736Z"
+      "last_sync": "2026-12-29T17:50:36.153Z"
     },
     {
       "category_id": "22",
@@ -1444,7 +1444,7 @@
       "failed_pages": 0,
       "duplicate_records": 0,
       "complete": true,
-      "last_sync": "2026-12-29T09:56:09.676Z"
+      "last_sync": "2026-12-29T17:50:38.090Z"
     },
     {
       "category_id": "23",
@@ -1459,7 +1459,7 @@
       "failed_pages": 0,
       "duplicate_records": 0,
       "complete": true,
-      "last_sync": "2026-12-29T09:56:11.617Z"
+      "last_sync": "2026-12-29T17:50:40.027Z"
     },
     {
       "category_id": "24",
@@ -1474,7 +1474,7 @@
       "failed_pages": 0,
       "duplicate_records": 0,
       "complete": true,
-      "last_sync": "2026-12-29T09:56:13.572Z"
+      "last_sync": "2026-12-29T17:50:42.042Z"
     },
     {
       "category_id": "25",
@@ -1489,7 +1489,7 @@
       "failed_pages": 0,
       "duplicate_records": 0,
       "complete": true,
-      "last_sync": "2026-12-29T09:56:15.561Z"
+      "last_sync": "2026-12-29T17:50:44.024Z"
     },
     {
       "category_id": "26",
@@ -1504,22 +1504,22 @@
       "failed_pages": 0,
       "duplicate_records": 0,
       "complete": true,
-      "last_sync": "2026-12-29T09:56:17.530Z"
+      "last_sync": "2026-12-29T17:50:46.013Z"
     },
     {
       "category_id": "27",
       "category_name": "纪录片",
       "mode": "incremental",
-      "total": 1,
+      "total": 2,
       "pagecount": 1,
-      "raw_count": 1,
-      "normalized_count": 1,
-      "unique_count": 1,
+      "raw_count": 2,
+      "normalized_count": 2,
+      "unique_count": 2,
       "successful_pages": 1,
       "failed_pages": 0,
       "duplicate_records": 0,
       "complete": true,
-      "last_sync": "2026-12-29T09:56:19.501Z"
+      "last_sync": "2026-12-29T17:50:47.945Z"
     },
     {
       "category_id": "28",
@@ -1534,7 +1534,7 @@
       "failed_pages": 0,
       "duplicate_records": 0,
       "complete": true,
-      "last_sync": "2026-12-29T09:56:21.467Z"
+      "last_sync": "2026-12-29T17:50:49.913Z"
     },
     {
       "category_id": "29",
@@ -1549,7 +1549,7 @@
       "failed_pages": 0,
       "duplicate_records": 0,
       "complete": true,
-      "last_sync": "2026-12-29T09:56:23.430Z"
+      "last_sync": "2026-12-29T17:50:51.883Z"
     },
     {
       "category_id": "30",
@@ -1564,22 +1564,22 @@
       "failed_pages": 0,
       "duplicate_records": 0,
       "complete": true,
-      "last_sync": "2026-12-29T09:56:25.397Z"
+      "last_sync": "2026-12-29T17:50:53.842Z"
     },
     {
       "category_id": "31",
       "category_name": "日本剧",
       "mode": "incremental",
-      "total": 1,
-      "pagecount": 1,
-      "raw_count": 1,
-      "normalized_count": 1,
-      "unique_count": 1,
-      "successful_pages": 1,
+      "total": 0,
+      "pagecount": 0,
+      "raw_count": 0,
+      "normalized_count": 0,
+      "unique_count": 0,
+      "successful_pages": 0,
       "failed_pages": 0,
       "duplicate_records": 0,
       "complete": true,
-      "last_sync": "2026-12-29T09:56:27.420Z"
+      "last_sync": "2026-12-29T17:50:55.859Z"
     },
     {
       "category_id": "32",
@@ -1594,52 +1594,52 @@
       "failed_pages": 0,
       "duplicate_records": 0,
       "complete": true,
-      "last_sync": "2026-12-29T09:56:29.384Z"
+      "last_sync": "2026-12-29T17:50:57.860Z"
     },
     {
       "category_id": "33",
       "category_name": "泰国剧",
       "mode": "incremental",
-      "total": 1,
+      "total": 2,
       "pagecount": 1,
-      "raw_count": 1,
-      "normalized_count": 1,
-      "unique_count": 1,
+      "raw_count": 2,
+      "normalized_count": 2,
+      "unique_count": 2,
       "successful_pages": 1,
       "failed_pages": 0,
       "duplicate_records": 0,
       "complete": true,
-      "last_sync": "2026-12-29T09:56:31.637Z"
+      "last_sync": "2026-12-29T17:50:59.816Z"
     },
     {
       "category_id": "34",
       "category_name": "大陆综艺",
       "mode": "incremental",
-      "total": 20,
+      "total": 24,
       "pagecount": 1,
-      "raw_count": 20,
-      "normalized_count": 20,
-      "unique_count": 20,
+      "raw_count": 24,
+      "normalized_count": 24,
+      "unique_count": 24,
       "successful_pages": 1,
       "failed_pages": 0,
       "duplicate_records": 0,
       "complete": true,
-      "last_sync": "2026-12-29T09:56:33.673Z"
+      "last_sync": "2026-12-29T17:51:01.795Z"
     },
     {
       "category_id": "35",
       "category_name": "港台综艺",
       "mode": "incremental",
-      "total": 8,
+      "total": 9,
       "pagecount": 1,
-      "raw_count": 8,
-      "normalized_count": 8,
-      "unique_count": 8,
+      "raw_count": 9,
+      "normalized_count": 9,
+      "unique_count": 9,
       "successful_pages": 1,
       "failed_pages": 0,
       "duplicate_records": 0,
       "complete": true,
-      "last_sync": "2026-12-29T09:56:35.722Z"
+      "last_sync": "2026-12-29T17:51:03.798Z"
     },
     {
       "category_id": "36",
@@ -1654,7 +1654,7 @@
       "failed_pages": 0,
       "duplicate_records": 0,
       "complete": true,
-      "last_sync": "2026-12-29T09:56:37.798Z"
+      "last_sync": "2026-12-29T17:51:05.855Z"
     },
     {
       "category_id": "37",
@@ -1669,22 +1669,22 @@
       "failed_pages": 0,
       "duplicate_records": 0,
       "complete": true,
-      "last_sync": "2026-12-29T09:56:39.782Z"
+      "last_sync": "2026-12-29T17:51:07.835Z"
     },
     {
       "category_id": "38",
       "category_name": "国产动漫",
       "mode": "incremental",
-      "total": 18,
+      "total": 19,
       "pagecount": 1,
-      "raw_count": 18,
-      "normalized_count": 18,
-      "unique_count": 18,
+      "raw_count": 19,
+      "normalized_count": 19,
+      "unique_count": 19,
       "successful_pages": 1,
       "failed_pages": 0,
       "duplicate_records": 0,
       "complete": true,
-      "last_sync": "2026-12-29T09:56:41.734Z"
+      "last_sync": "2026-12-29T17:51:09.770Z"
     },
     {
       "category_id": "39",
@@ -1699,7 +1699,7 @@
       "failed_pages": 0,
       "duplicate_records": 0,
       "complete": true,
-      "last_sync": "2026-12-29T09:56:43.824Z"
+      "last_sync": "2026-12-29T17:51:11.863Z"
     },
     {
       "category_id": "40",
@@ -1714,7 +1714,7 @@
       "failed_pages": 0,
       "duplicate_records": 0,
       "complete": true,
-      "last_sync": "2026-12-29T09:56:45.779Z"
+      "last_sync": "2026-12-29T17:51:13.824Z"
     },
     {
       "category_id": "41",
@@ -1729,7 +1729,7 @@
       "failed_pages": 0,
       "duplicate_records": 0,
       "complete": true,
-      "last_sync": "2026-12-29T09:56:47.755Z"
+      "last_sync": "2026-12-29T17:51:15.782Z"
     },
     {
       "category_id": "42",
@@ -1744,7 +1744,7 @@
       "failed_pages": 0,
       "duplicate_records": 0,
       "complete": true,
-      "last_sync": "2026-12-29T09:56:49.731Z"
+      "last_sync": "2026-12-29T17:51:17.965Z"
     },
     {
       "category_id": "43",
@@ -1759,7 +1759,7 @@
       "failed_pages": 0,
       "duplicate_records": 0,
       "complete": true,
-      "last_sync": "2026-12-29T09:56:51.686Z"
+      "last_sync": "2026-12-29T17:51:19.917Z"
     },
     {
       "category_id": "45",
@@ -1774,22 +1774,22 @@
       "failed_pages": 0,
       "duplicate_records": 0,
       "complete": true,
-      "last_sync": "2026-12-29T09:56:53.653Z"
+      "last_sync": "2026-12-29T17:51:21.875Z"
     },
     {
       "category_id": "46",
       "category_name": "爽文短剧",
       "mode": "incremental",
-      "total": 30,
+      "total": 56,
       "pagecount": 1,
-      "raw_count": 30,
-      "normalized_count": 30,
-      "unique_count": 30,
+      "raw_count": 56,
+      "normalized_count": 56,
+      "unique_count": 56,
       "successful_pages": 1,
       "failed_pages": 0,
       "duplicate_records": 0,
       "complete": true,
-      "last_sync": "2026-12-29T09:56:55.617Z"
+      "last_sync": "2026-12-29T17:51:23.809Z"
     },
     {
       "category_id": "47",
@@ -1804,7 +1804,7 @@
       "failed_pages": 0,
       "duplicate_records": 0,
       "complete": true,
-      "last_sync": "2026-12-29T09:56:57.595Z"
+      "last_sync": "2026-12-29T17:51:25.808Z"
     },
     {
       "category_id": "48",
@@ -1819,7 +1819,7 @@
       "failed_pages": 0,
       "duplicate_records": 0,
       "complete": true,
-      "last_sync": "2026-12-29T09:56:59.570Z"
+      "last_sync": "2026-12-29T17:51:27.769Z"
     },
     {
       "category_id": "49",
@@ -1834,7 +1834,7 @@
       "failed_pages": 0,
       "duplicate_records": 0,
       "complete": true,
-      "last_sync": "2026-12-29T09:57:01.524Z"
+      "last_sync": "2026-12-29T17:51:29.704Z"
     },
     {
       "category_id": "50",
@@ -1849,7 +1849,7 @@
       "failed_pages": 0,
       "duplicate_records": 0,
       "complete": true,
-      "last_sync": "2026-12-29T09:57:03.481Z"
+      "last_sync": "2026-12-29T17:51:31.641Z"
     },
     {
       "category_id": "51",
@@ -1864,7 +1864,7 @@
       "failed_pages": 0,
       "duplicate_records": 0,
       "complete": true,
-      "last_sync": "2026-12-29T09:57:05.437Z"
+      "last_sync": "2026-12-29T17:51:33.578Z"
     },
     {
       "category_id": "52",
@@ -1879,7 +1879,7 @@
       "failed_pages": 0,
       "duplicate_records": 0,
       "complete": true,
-      "last_sync": "2026-12-29T09:57:07.389Z"
+      "last_sync": "2026-12-29T17:51:35.536Z"
     },
     {
       "category_id": "53",
@@ -1894,7 +1894,7 @@
       "failed_pages": 0,
       "duplicate_records": 0,
       "complete": true,
-      "last_sync": "2026-12-29T09:57:09.336Z"
+      "last_sync": "2026-12-29T17:51:37.472Z"
     }
   ]
 }
